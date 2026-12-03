@@ -1,0 +1,1 @@
+-- An empty first migration. The tables are created by the migrations that follow.
