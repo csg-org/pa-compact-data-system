@@ -106,7 +106,7 @@ A staff read of private data or a security event, such as a permission change; c
 
 ### `domain_events` and `domain_event_deliveries`
 
-The transactional outbox: an event is written in the same transaction as the change it describes, and the worker delivers it to handlers. The two tables are a work queue: the worker claims undelivered `(event, handler)` pairs, retries failures, and dead-letters an event that keeps failing. Events are written with `emit` ([platform contract](platform-contract.md)). Tier: internal.
+The transactional outbox: an event is written in the same transaction as the change it describes, and the worker delivers it to handlers. The two tables are a work queue: the worker claims undelivered `(event, handler)` pairs, retries failures, and dead-letters an event that keeps failing. Events are written with `emit_event` ([platform contract](platform-contract.md)). Tier: internal.
 
 `domain_events`: `event_id` (UUID, unique), `type` (one of `EventType` in `licensing_api/repo/domain_event.py`), `aggregate_type` with exactly one of `aggregate_id` (numeric) or `aggregate_key` (text, e.g. a state code), `payload` (JSONB, **IDs only, never PII**), `actor_user_id`, `request_id`, `occurred_at`.
 
@@ -120,7 +120,7 @@ One row per run of a scheduled job: `job` (its name in `licensing_api/jobs.py`),
 
 ### `notifications`
 
-An email the worker sends with `send_pending` (`licensing_api/notifications/sender.py`). Tier: private.
+An email the worker sends with `send_pending_notifications` (`licensing_api/notifications/sender.py`). Tier: private.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -244,6 +244,7 @@ A PA's application to participate in the compact, decided by their state of qual
 | `status` | TEXT CHECK | `draft`, `submitted`, `info_requested`, `eligible`, `denied`, `withdrawn`, `eligibility_withdrawn`, and `superseded` |
 | `opened_at` | TIMESTAMPTZ | Received by the SQL; starts the 60-day clock (Rule 3 §3.7(a)). Required once out of `draft` |
 | `request_note` | TEXT | The SQL's request for information |
+| `response_note` | TEXT, at most 4000 characters | The PA's reply, sent with the resubmission; history keeps each one |
 | `license_verified_at`, `license_verified_by` | | Set together |
 | `cbc_completed_on` | DATE | The background check's completion date; never a result (Rule 4 §4.2) |
 | `decided_at`, `decided_by` | | Required for `eligible`, `denied`, `eligibility_withdrawn`, `superseded` |
@@ -274,11 +275,11 @@ The statements a PA accepts to apply: for participation from Rule 3 §3.4(a), fo
 | `text` | TEXT | What the PA reads |
 | `retired_at` | TIMESTAMPTZ, NULL | No longer asked for |
 
-Only `retired_at` may change; a trigger refuses any other update. Only a `privilege` attestation may name a state. The current version of a code is its highest unretired one (`current_attestations` in `repo/attestation.py`).
+Only `retired_at` may change; a trigger refuses any other update. Only a `privilege` attestation may name a state. The current version of a code is its highest unretired one (`select_current_attestations` in `repo/attestation.py`).
 
 ### `participation_application_attestations`
 
-What a PA accepted on an application, written with `accept_participation` and checked with `out_of_date_codes` (`repo/attestation.py`). Tier: private.
+What a PA accepted on an application, written with `accept_participation_attestation` and checked with `get_out_of_date_attestation_codes` (`repo/attestation.py`). Tier: private.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -286,7 +287,7 @@ What a PA accepted on an application, written with `accept_participation` and ch
 | `attestation_code`, `attestation_version` | FK `attestations` | |
 | `accepted_at` | TIMESTAMPTZ | |
 
-The primary key is `(participation_application_id, attestation_code, attestation_version)`. A trigger refuses any update or delete outside an expungement (ADR-0008): accepting a newer version adds a row, and the latest per code counts. That keeps the submitted record (Rule 5 §5.3) without a history table.
+The primary key is `(participation_application_id, attestation_code, attestation_version, accepted_at)`. A trigger refuses any update or delete outside an expungement (ADR-0008): accepting a newer version adds a row, and so does accepting the same version again after the SQL asks for information, since a resubmission accepts every statement again. The latest per code counts. That keeps the submitted record (Rule 5 §5.3) without a history table.
 
 ### `fees`
 

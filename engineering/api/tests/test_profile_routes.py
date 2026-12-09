@@ -130,7 +130,7 @@ def test_a_new_pa_s_profile_has_only_their_registered_name_and_date_of_birth(
         'residence': None,
         'nccpa_certification_number': None,
         'other_names': [],
-        'verified_fields': [],
+        'verified': {},
     }
 
 
@@ -161,7 +161,7 @@ def test_saving_the_profile_returns_and_stores_the_fields_sent(
         'other_names': [
             {'first_name': 'Jordan', 'middle_name': None, 'last_name': 'Smith', 'name_suffix': None}
         ],
-        'verified_fields': [],
+        'verified': {},
     }
     assert (response.status_code, response.json()) == (200, {'data': saved})
     assert client.get(_PROFILE_ENDPOINT, headers=auth_header(email)).json() == {'data': saved}
@@ -469,16 +469,19 @@ def test_reading_the_profile_without_a_practitioner_record_returns_404(
     )
 
 
-def test_the_profile_lists_each_field_a_state_verified(client, auth_header, verified_pa):
+def test_the_profile_lists_each_field_a_state_verified_with_the_state_and_time(
+    client, auth_header, verified_pa
+):
     email, _ = verified_pa
 
     response = client.get(_PROFILE_ENDPOINT, headers=auth_header(email))
 
-    assert response.json()['data']['verified_fields'] == [
-        'date_of_birth',
-        'other_names',
-        'nccpa_certification_number',
-    ]
+    verified_by_kansas = {'state_code': 'KS', 'verified_at': '2026-10-20T00:00:00Z'}
+    assert response.json()['data']['verified'] == {
+        'date_of_birth': verified_by_kansas,
+        'other_names': verified_by_kansas,
+        'nccpa_certification_number': verified_by_kansas,
+    }
 
 
 def test_changing_an_nccpa_number_a_state_verified_returns_409_and_emits_no_event(

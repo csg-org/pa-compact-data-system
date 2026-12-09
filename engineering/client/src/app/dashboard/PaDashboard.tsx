@@ -5,12 +5,14 @@ import {
   ModalRef,
   ModalToggleButton,
 } from "@trussworks/react-uswds";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import AlertBanner from "src/components/AlertBanner";
 import ConfirmModal from "src/components/ConfirmModal";
+import DataTable from "src/components/DataTable";
 import PageHeading from "src/components/PageHeading";
 import PrivilegeCard from "src/components/PrivilegeCard";
 import StatusTag from "src/components/StatusTag";
@@ -25,12 +27,86 @@ import {
 import { formatDate } from "src/lib/dates";
 
 type ApplicationSummary = Dashboard["applications"][number];
+/** One thing that happened to an application, such as being submitted, and when. */
+type TimelineStep = ApplicationSummary["timeline"][number];
 type QualifyingLicense = NonNullable<Dashboard["qualifying_license"]>;
 
-/** The statuses the dashboard does not show. A PA whose application has one is sent to the application form. */
-const STATUSES_EDITED_ON_APPLICATION_FORM = new Set<
-  ApplicationSummary["status"]
->(["draft", "info_requested"]);
+/** A button that withdraws the application once the PA confirms in a dialog. `state` is the name of the state the application went to. */
+function WithdrawButton({
+  state,
+  onWithdraw,
+}: {
+  state: string;
+  onWithdraw: () => Promise<void>;
+}) {
+  const { t } = useTranslation("application");
+  const modalRef = useRef<ModalRef>(null);
+  return (
+    <>
+      <ModalToggleButton modalRef={modalRef} opener outline>
+        {t("dashboard.withdraw")}
+      </ModalToggleButton>
+      <ConfirmModal
+        id="withdraw-application"
+        modalRef={modalRef}
+        heading={t("dashboard.withdrawHeading")}
+        confirmLabel={t("dashboard.withdrawConfirm")}
+        cancelLabel={t("dashboard.withdrawCancel")}
+        onConfirm={() => {
+          void onWithdraw();
+        }}
+      >
+        {t("dashboard.withdrawBody", { state })}
+      </ConfirmModal>
+    </>
+  );
+}
+
+interface ApplicationHistoryProps {
+  applications: ApplicationSummary[];
+  stateName: (code: string) => string;
+}
+
+/** A table of everything that has happened to each of the PA's applications, newest first. */
+function ApplicationHistory({
+  applications,
+  stateName,
+}: ApplicationHistoryProps) {
+  const { t } = useTranslation("application");
+  const rows = applications
+    .flatMap((application) =>
+      application.timeline.map((step, index) => ({
+        step,
+        state: stateName(application.sql_state_code),
+        key: `${application.id}-${index}`,
+      })),
+    )
+    .sort((earlier, later) => later.step.at.localeCompare(earlier.step.at));
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <h2>{t("dashboard.historyHeading")}</h2>
+      <DataTable
+        caption={t("dashboard.historyHeading")}
+        rows={rows}
+        rowKey={(row) => row.key}
+        columns={[
+          {
+            key: "date",
+            header: t("dashboard.historyDate"),
+            cell: (row) => formatDate(row.step.at),
+          },
+          {
+            key: "what",
+            header: t("dashboard.historyWhat"),
+            cell: (row) =>
+              t(`dashboard.history.${row.step.kind}`, { state: row.state }),
+          },
+        ]}
+      />
+    </>
+  );
+}
 
 interface ApplicationProps {
   application: ApplicationSummary;
@@ -39,18 +115,82 @@ interface ApplicationProps {
   onWithdraw: () => Promise<void>;
 }
 
-/** Where the PA's application stands: under review, withdrawn, or not eligible. */
+/** Shown when the state has asked for more information: what it asked for, the date to resubmit by, and links to answer or withdraw. */
+function InfoRequested({ application, state, onWithdraw }: ApplicationProps) {
+  const { t } = useTranslation("application");
+  const informationRequest = application.timeline.findLast(
+    (step) => step.kind === "info_requested",
+  ) as TimelineStep;
+  return (
+    <>
+      <p>
+        <StatusTag kind="application" status="info_requested" />{" "}
+        {t("dashboard.askedOn", {
+          state,
+          date: formatDate(informationRequest.at),
+        })}
+      </p>
+      <p>
+        {t("dashboard.resubmitBy", {
+          state,
+          date: formatDate(String(application.resubmit_by)),
+        })}
+      </p>
+      <div className="bg-base-lightest border-1px border-base-lighter radius-md padding-2 margin-bottom-3">
+        <h3 className="margin-top-0">
+          {t("dashboard.noteHeading", { state })}
+        </h3>
+        <p className="margin-bottom-0">{informationRequest.note}</p>
+      </div>
+      <Link href="/application" className="usa-button">
+        {t("dashboard.update")}
+      </Link>
+      <div className="margin-top-2">
+        <WithdrawButton state={state} onWithdraw={onWithdraw} />
+      </div>
+    </>
+  );
+}
+
+/** Where the PA's application stands: under review, withdrawn, not eligible, or waiting on information the state asked for. */
 function ApplicationSection({
   application,
   state,
   onWithdraw,
 }: ApplicationProps) {
   const { t } = useTranslation("application");
-  const modalRef = useRef<ModalRef>(null);
   const formatNullableDate = (value?: string | null) =>
     formatDate(String(value));
+  const heading = (
+    <>
+      <h2>{t("dashboard.applicationHeading")}</h2>
+      <p>
+        {t("dashboard.stateLicense", {
+          state,
+          license: application.claimed_license_number,
+        })}
+      </p>
+    </>
+  );
+  if (application.status === "info_requested") {
+    return (
+      <>
+        {heading}
+        <InfoRequested
+          application={application}
+          state={state}
+          onWithdraw={onWithdraw}
+        />
+      </>
+    );
+  }
+  const latestStep = application.timeline.at(-1);
   let statusDate: string;
-  if (application.status === "submitted") {
+  if (latestStep?.kind === "resubmitted") {
+    statusDate = t("dashboard.resubmittedOn", {
+      date: formatNullableDate(latestStep.at),
+    });
+  } else if (application.status === "submitted") {
     statusDate = t("dashboard.sent", {
       state,
       date: formatNullableDate(application.opened_at),
@@ -68,13 +208,7 @@ function ApplicationSection({
 
   return (
     <>
-      <h2>{t("dashboard.applicationHeading")}</h2>
-      <p>
-        {t("dashboard.stateLicense", {
-          state,
-          license: application.claimed_license_number,
-        })}
-      </p>
+      {heading}
       <p>
         <StatusTag kind="application" status={application.status} />{" "}
         {statusDate}
@@ -83,21 +217,7 @@ function ApplicationSection({
         <>
           <p>{t("dashboard.reviewChecks", { state })}</p>
           <p>{t("dashboard.reviewEmail", { state })}</p>
-          <ModalToggleButton modalRef={modalRef} opener outline>
-            {t("dashboard.withdraw")}
-          </ModalToggleButton>
-          <ConfirmModal
-            id="withdraw-application"
-            modalRef={modalRef}
-            heading={t("dashboard.withdrawHeading")}
-            confirmLabel={t("dashboard.withdrawConfirm")}
-            cancelLabel={t("dashboard.withdrawCancel")}
-            onConfirm={() => {
-              void onWithdraw();
-            }}
-          >
-            {t("dashboard.withdrawBody", { state })}
-          </ConfirmModal>
+          <WithdrawButton state={state} onWithdraw={onWithdraw} />
         </>
       )}
       {application.status === "withdrawn" && (
@@ -210,12 +330,11 @@ export default function PaDashboard() {
     (application) => application.status === "eligible",
   );
   const shownApplication = eligibleApplication ?? applications[0];
-  // A PA with a draft or a request for information to answer, or with no application who may
-  // start one, belongs on the application form.
+  // A PA with a draft, or with no application who may start one, belongs on the application form.
   const redirectToApplicationForm =
     loaded !== null &&
     (shownApplication
-      ? STATUSES_EDITED_ON_APPLICATION_FORM.has(shownApplication.status)
+      ? shownApplication.status === "draft"
       : loaded.dashboard.primary_action.available);
 
   useEffect(() => {
@@ -284,6 +403,10 @@ export default function PaDashboard() {
                     onWithdraw={() => withdraw(shownApplication.id)}
                   />
                 )}
+                <ApplicationHistory
+                  applications={applications}
+                  stateName={stateName}
+                />
               </>
             )}
           </div>

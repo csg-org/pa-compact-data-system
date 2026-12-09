@@ -48,6 +48,10 @@ async def move_application_to_status(
     current = ApplicationStatus(application.status)
     if new_status not in APPLICATION_TRANSITIONS.get(current, frozenset()):
         raise InvalidTransitionError(f'An application that is {current} cannot become {new_status}')
+    if new_status == ApplicationStatus.INFO_REQUESTED:
+        # A new request for information clears the PA's reply to the last one. The history
+        # table still has that reply.
+        fields = {'response_note': None, **fields}
     before = None if event in _SUBMISSION_EVENTS else history.snapshot_entity(application)
     for name, value in {'status': new_status, **fields}.items():
         setattr(application, name, value)
