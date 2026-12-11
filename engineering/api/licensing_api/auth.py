@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+import logging
+from functools import lru_cache
+from typing import Annotated
+from uuid import UUID
+
+import httpx
+import jwt
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict
+
+from licensing_api.config import Settings, get_settings
+from licensing_api.errors import AppError, ErrorCode
+
+logger = logging.getLogger(__name__)
+
+_bearer_scheme = HTTPBearer()
+
+
+class AuthClaims(BaseModel):
+    """The claims of a validated Cognito ID token that the API uses: the user's ``sub`` and email."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    sub: UUID
+    email: str
+
+
+@lru_cache
+def _get_jwks(jwks_url: str) -> dict:
+    """Fetch the public keys Cognito signs tokens with (its JWKS document), once for each process."""
+    with httpx.Client(timeout=10) as client:
+        response = client.get(jwks_url)
+        response.raise_for_status()
+    return response.json()
+
+
+def _verify_token(token: str, settings: Settings) -> dict:
+    """Check a Cognito ID token's signature, audience, and verified email, and return its claims.
+
+    Raises a 401 ``AppError`` when any check fails.
+    """
+    try:
+        unverified_header = jwt.get_unverified_header(token)
+    except jwt.PyJWTError as e:
+        raise AppError(401, ErrorCode.InvalidToken, ['Invalid token format']) from e
+
+    jwks = _get_jwks(settings.cognito_jwks_url)
+    kid = unverified_header.get('kid')
+    key = next((k for k in jwks['keys'] if k['kid'] == kid), None)
+    if key is None:
+        raise AppError(401, ErrorCode.InvalidToken, ['Unknown signing key'])
+
+    try:
+        claims = jwt.decode(
+            token,
+            jwt.PyJWK(key, algorithm='RS256'),
+            algorithms=['RS256'],
+            audience=settings.cognito_client_id,
+        )
+    except jwt.PyJWTError as e:
+        raise AppError(401, ErrorCode.InvalidToken, ['Token validation failed']) from e
+
+    if claims.get('token_use') != 'id':
+        raise AppError(401, ErrorCode.InvalidToken, ['Expected Cognito ID token'])
+    # A user row is linked to a Cognito account by email on first sign-in (context.py), so the
+    # email must be one Cognito has verified. Cognito sends true; the local mock sends "true".
+    if claims.get('email_verified') not in (True, 'true'):
+        raise AppError(401, ErrorCode.InvalidToken, ['Email is not verified'])
+
+    return claims
+
+
+async def get_auth_claims(
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer_scheme)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AuthClaims:
+    """Validate the request's bearer token and return the user's ``sub`` and email from it.
+
+    A FastAPI dependency. Raises a 401 ``AppError`` for a missing or invalid token.
+    """
+    claims = _verify_token(credentials.credentials, settings)
+    return AuthClaims.model_validate(claims)
