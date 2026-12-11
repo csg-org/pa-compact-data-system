@@ -1,0 +1,47 @@
+"""The URL prefixes every ``/api`` route lives under, one for each kind of caller, such as ``/me`` for a PA.
+
+A module in this package defines its routes with no prefix. This file gives each router the
+prefix of the people who call it. ``engineering/docs/roles-and-permissions.md`` lists who may
+call the routes under each prefix, and ``tests/test_route_access.py`` fails when a route
+does not follow that rule.
+"""
+
+from collections.abc import Mapping, Sequence
+
+from fastapi import APIRouter
+
+from licensing_api.errors import ErrorResponse
+from licensing_api.routes import (
+    application,
+    audit,
+    catalogue,
+    dashboard,
+    document,
+    health,
+    profile,
+    public_verification,
+    status,
+    user,
+)
+
+NAMESPACES: Mapping[str, Sequence[APIRouter]] = {
+    # A PA's own record, and the signed-in user's own account.
+    '/me': [user.router, document.me, application.me, profile.me, dashboard.me],
+    # Anyone, signed in or not: verification and published configuration.
+    '/public': [catalogue.router, public_verification.router],
+    # One state's staff, acting in the state named by the path.
+    '/states/{state_code}': [document.states],
+    # Commission staff, across every state.
+    '/commission': [audit.router, document.commission],
+    # The system operator.
+    '/admin': [status.router],
+}
+
+# A 422 carries ErrorResponse (errors.validation_error_handler), not FastAPI's default body.
+api = APIRouter(prefix='/api', responses={422: {'model': ErrorResponse}})
+# To serve the health routes outside /api, include health.router on the app directly and update
+# the health check paths in engineering/infrastructure/iac/components/app/opentofu/ecs.tf.
+api.include_router(health.router)
+for prefix, routers in NAMESPACES.items():
+    for router in routers:
+        api.include_router(router, prefix=prefix, tags=[prefix.split('/')[1]])
