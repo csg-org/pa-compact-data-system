@@ -12,11 +12,15 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
-from licensing_api.repo.attestation import Attestation
+from licensing_api.context import ChangeContext
+from licensing_api.repo import history
+from licensing_api.repo.application_transition import move_application_to_status
+from licensing_api.repo.attestation import Attestation, ParticipationApplicationAttestation
 from licensing_api.repo.document import Document, DocumentOwnerType, ScanStatus
-from licensing_api.repo.domain_event import DomainEvent, EventType
+from licensing_api.repo.domain_event import DomainEvent, EventType, emit_event
 from licensing_api.repo.history import ParticipationApplicationHistory
 from licensing_api.repo.participation_application import (
+    ApplicationStatus,
     ParticipationApplication,
 )
 from licensing_api.repo.practitioner import Practitioner
@@ -257,6 +261,9 @@ def test_starting_an_application_returns_a_new_draft(client, auth_header, pa):
         'claimed_license_expires_on': None,
         'opened_at': None,
         'request_note': None,
+        'response_note': None,
+        'requested_at': None,
+        'resubmit_by': None,
         'withdrawn_at': None,
         'sworn_at': None,
         'attestations': [],
@@ -894,6 +901,295 @@ def test_resubmitting_emits_a_resubmitted_event(client, auth_header, route_db_se
     assert _fetch_application_event_types(client, route_db_session, application['id']) == [
         EventType.APPLICATION_RESUBMITTED
     ]
+
+
+def _request_information(
+    client: TestClient, session: AsyncSession, application_id: str, note: str
+) -> None:
+    """Move a submitted application to waiting on information the way the application code does: with a history row, an event, and ``note`` as what the state asks for."""
+
+    async def _move() -> None:
+        application = await _fetch_application(session, application_id)
+        ctx = ChangeContext(await get_system_user_id(session), 'req-ask')
+        await move_application_to_status(
+            session,
+            ctx,
+            application,
+            ApplicationStatus.INFO_REQUESTED,
+            EventType.APPLICATION_INFO_REQUESTED,
+            request_note=note,
+        )
+        await session.commit()
+
+    _run_on_app_event_loop(client, _move)
+
+
+def _request_information_dated_earlier(
+    client: TestClient,
+    session: AsyncSession,
+    application_id: str,
+    note: str,
+    took_effect_at: datetime,
+) -> None:
+    """Do what ``_request_information`` does, but record the request now as having taken effect at ``took_effect_at``, as the demo seed writes it."""
+
+    async def _move() -> None:
+        application = await _fetch_application(session, application_id)
+        ctx = ChangeContext(await get_system_user_id(session), 'req-ask')
+        before = history.snapshot_entity(application)
+        application.status = ApplicationStatus.INFO_REQUESTED
+        application.request_note = note
+        await history.write_history(
+            session, ctx, application, before=before, effective_at=took_effect_at
+        )
+        await emit_event(session, ctx, EventType.APPLICATION_INFO_REQUESTED, application)
+        await session.commit()
+
+    _run_on_app_event_loop(client, _move)
+
+
+def _submit_application_then_request_information(
+    client: TestClient, auth_header: AuthHeaderBuilder, session: AsyncSession, email: str
+) -> dict:
+    """Start and submit a Kansas application, then have the state ask for ``_INFORMATION_REQUEST_NOTE``. Return the draft as it was when started."""
+    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    response = _submit_application(client, auth_header, email, application['id'])
+    assert response.status_code == 200, response.json()
+    _request_information(client, session, application['id'], _INFORMATION_REQUEST_NOTE)
+    return application
+
+
+def test_an_application_waiting_on_information_shows_when_the_state_asked(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    before_the_request = datetime.now(timezone.utc)
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+
+    shown = _read_application(client, auth_header, email, application['id'])
+
+    assert (
+        before_the_request
+        <= datetime.fromisoformat(shown['requested_at'])
+        <= datetime.now(timezone.utc)
+    )
+
+
+def test_an_application_waiting_on_information_shows_the_last_day_to_resubmit(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+    _set_application_fields(
+        client,
+        route_db_session,
+        application['id'],
+        opened_at=datetime(2026, 10, 14, 15, tzinfo=timezone.utc),
+    )
+
+    shown = _read_application(client, auth_header, email, application['id'])
+
+    # 60 days from Oct 14, the day the state received the application (Rule 3 §3.7(a)(1)).
+    assert shown['resubmit_by'] == '2026-12-13'
+
+
+def test_requested_at_is_when_the_request_took_effect_not_when_it_was_recorded(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    _submit_application(client, auth_header, email, application['id'])
+    took_effect_at = datetime(2026, 10, 27, 15, tzinfo=timezone.utc)
+    _request_information_dated_earlier(
+        client, route_db_session, application['id'], _INFORMATION_REQUEST_NOTE, took_effect_at
+    )
+
+    shown = _read_application(client, auth_header, email, application['id'])
+
+    # The dashboard dates the step the same way.
+    assert datetime.fromisoformat(shown['requested_at']) == took_effect_at
+
+
+def test_attestations_accepted_before_a_request_dated_earlier_was_recorded_do_not_count(
+    client, auth_header, route_db_session, pa
+):
+    """The PA accepted after the date the request took effect but before it was recorded, so must accept again."""
+    email, _ = pa
+    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    _submit_application(client, auth_header, email, application['id'])
+    _request_information_dated_earlier(
+        client,
+        route_db_session,
+        application['id'],
+        _INFORMATION_REQUEST_NOTE,
+        took_effect_at=datetime(2026, 10, 27, 15, tzinfo=timezone.utc),
+    )
+
+    shown = _read_application(client, auth_header, email, application['id'])
+    refused = _submit_application(client, auth_header, email, application['id'])
+
+    assert shown['attestations'] == []
+    assert (refused.status_code, refused.json()) == (
+        409,
+        {'code': 'ATTESTATIONS_OUT_OF_DATE', 'details': _PARTICIPATION_ATTESTATION_CODES},
+    )
+
+
+def test_resubmitting_without_accepting_the_attestations_again_returns_409(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+
+    response = _submit_application(client, auth_header, email, application['id'])
+
+    assert (response.status_code, response.json()) == (
+        409,
+        {'code': 'ATTESTATIONS_OUT_OF_DATE', 'details': _PARTICIPATION_ATTESTATION_CODES},
+    )
+
+
+def test_resubmitting_after_accepting_the_attestations_again_returns_it_submitted(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+    _accept_all_attestations(client, auth_header, email, application['id'])
+
+    response = _submit_application(client, auth_header, email, application['id'])
+
+    resubmitted = response.json()['data']
+    assert (response.status_code, resubmitted['status'], resubmitted['requested_at']) == (
+        200,
+        'submitted',
+        None,
+    )
+
+
+def test_each_attestation_is_stored_once_to_submit_and_once_to_resubmit(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+
+    # Accepting twice in a row adds nothing the second time.
+    _accept_all_attestations(client, auth_header, email, application['id'])
+    _accept_all_attestations(client, auth_header, email, application['id'])
+
+    async def _count_acceptances() -> int:
+        stored = await _fetch_application(route_db_session, application['id'])
+        statement = select(ParticipationApplicationAttestation).where(
+            col(ParticipationApplicationAttestation.participation_application_id) == stored.id
+        )
+        return len((await route_db_session.scalars(statement)).all())
+
+    # Four attestations, each accepted once before submitting and once after the request.
+    assert _run_on_app_event_loop(client, _count_acceptances) == 8
+
+
+def test_saving_a_blank_reply_to_a_request_stores_no_reply(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+
+    response = client.patch(
+        _application_url(application['id']),
+        json={'response_note': '  '},
+        headers=auth_header(email),
+    )
+
+    assert (response.status_code, response.json()['data']['response_note']) == (200, None)
+
+
+def test_saving_a_reply_to_a_request_removes_the_spaces_around_it(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+
+    response = client.patch(
+        _application_url(application['id']),
+        json={'response_note': ' Attached my certificate. '},
+        headers=auth_header(email),
+    )
+
+    assert (response.status_code, response.json()['data']['response_note']) == (
+        200,
+        'Attached my certificate.',
+    )
+
+
+def test_resubmitting_writes_the_reply_to_history(client, auth_header, route_db_session, pa):
+    email, _ = pa
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+    client.patch(
+        _application_url(application['id']),
+        json={'response_note': 'Attached my certificate.'},
+        headers=auth_header(email),
+    )
+    _accept_all_attestations(client, auth_header, email, application['id'])
+
+    _submit_application(client, auth_header, email, application['id'])
+
+    latest_row = _fetch_application_history(client, route_db_session, application['id'])[-1]
+    assert _get_updated_fields(latest_row)['response_note'] == 'Attached my certificate.'
+
+
+def test_a_second_request_for_information_clears_the_reply_to_the_first(
+    client, auth_header, route_db_session, pa
+):
+    email, _ = pa
+    application = _submit_application_then_request_information(
+        client, auth_header, route_db_session, email
+    )
+    client.patch(
+        _application_url(application['id']),
+        json={'response_note': 'Attached my certificate.'},
+        headers=auth_header(email),
+    )
+    _accept_all_attestations(client, auth_header, email, application['id'])
+    _submit_application(client, auth_header, email, application['id'])
+
+    _request_information(client, route_db_session, application['id'], 'Sign page 2.')
+
+    shown = _read_application(client, auth_header, email, application['id'])
+    assert (shown['request_note'], shown['response_note']) == ('Sign page 2.', None)
+    latest_row = _fetch_application_history(client, route_db_session, application['id'])[-1]
+    assert latest_row.removed == {'response_note': 'Attached my certificate.'}
+
+
+def test_saving_a_reply_on_a_draft_returns_409(client, auth_header, pa):
+    """A reply answers a request for information, and the state has made none of a draft."""
+    email, _ = pa
+    application = _start_application(client, auth_header, email, 'KS')
+
+    response = client.patch(
+        _application_url(application['id']),
+        json={'response_note': 'Hello.'},
+        headers=auth_header(email),
+    )
+
+    assert (response.status_code, response.json()) == (
+        409,
+        {'code': 'INVALID_TRANSITION', 'details': ['Only a request for information takes a reply']},
+    )
 
 
 def test_submitting_a_submitted_application_returns_409(client, auth_header, pa):

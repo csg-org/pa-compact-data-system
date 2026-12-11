@@ -19,6 +19,7 @@ from licensing_api.repo.status import (
     QualifyingLicenseStatus,
 )
 from licensing_api.repo.user import User
+from licensing_api.routes.dashboard import get_my_dashboard
 from seed.demo import (
     ELIGIBILITY_OUTCOMES,
     STAFF_USERS,
@@ -91,3 +92,46 @@ async def test_the_database_shows_each_seeded_status(db_session, seeded_statuses
 async def test_seeding_a_second_time_raises_already_seeded(db_session, seeded_statuses):
     with pytest.raises(AlreadySeeded):
         await seed_demo_data(db_session)
+
+
+# The seeded PA whose application the state has sent back for more information twice.
+_PA_ASKED_TWICE_EMAIL = 'ari.asked-again@demo.example'
+
+
+async def _fetch_user_by_email(db_session: AsyncSession, email: str) -> User:
+    return (await db_session.scalars(select(User).where(col(User.email) == email))).one()
+
+
+async def test_the_dashboard_of_the_pa_asked_twice_lists_every_step_with_both_requests(
+    db_session, seeded_statuses
+):
+    user = await _fetch_user_by_email(db_session, _PA_ASKED_TWICE_EMAIL)
+
+    [summary] = (await get_my_dashboard(user, db_session)).data.applications
+
+    assert [(e.kind, e.note) for e in summary.timeline] == [
+        ('applied', None),
+        ('info_requested', 'Upload your NCCPA certificate.'),
+        ('resubmitted', None),
+        ('info_requested', 'The certificate is cut off. Upload both pages.'),
+    ]
+
+
+async def test_the_application_of_the_pa_asked_twice_holds_the_second_request_and_no_reply(
+    db_session, seeded_statuses
+):
+    user = await _fetch_user_by_email(db_session, _PA_ASKED_TWICE_EMAIL)
+    [summary] = (await get_my_dashboard(user, db_session)).data.applications
+
+    application = (
+        await db_session.scalars(
+            select(ParticipationApplication).where(
+                col(ParticipationApplication.public_id) == summary.id
+            )
+        )
+    ).one()
+
+    assert (application.request_note, application.response_note) == (
+        'The certificate is cut off. Upload both pages.',
+        None,
+    )

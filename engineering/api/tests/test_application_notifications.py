@@ -38,6 +38,9 @@ async def state_contacts(db_session):
 
 
 _OPENED_AT = datetime(2026, 7, 1, tzinfo=timezone.utc)
+# Midnight UTC on July 1 is June 30 in the compact's time zone, and the PA has 60 days from the
+# day the application was opened (Rule 3 §3.7(a)(1)).
+_RESUBMIT_BY = '2026-08-29'
 _DECIDED_AT = datetime(2026, 7, 10, tzinfo=timezone.utc)
 _WITHDRAWN_AT = datetime(2026, 7, 15, tzinfo=timezone.utc)
 _PRIVILEGE_DEACTIVATED_AT = datetime(2026, 7, 15, tzinfo=timezone.utc)
@@ -159,12 +162,13 @@ async def test_a_submitted_application_emails_the_pa_and_the_state_of_qualifying
     ]
 
 
-async def test_an_information_request_email_does_not_quote_the_states_note(
+async def test_an_information_request_email_gives_the_pa_the_deadline_and_not_the_states_note(
     db_session, state_contacts
 ):
     application = await _make_application_for_pat(
         db_session,
         sql_state_code='KS',
+        opened_at=_OPENED_AT,
         status=ApplicationStatus.INFO_REQUESTED,
         request_note='Upload your NCCPA certificate; the one on file has expired.',
     )
@@ -180,7 +184,7 @@ async def test_an_information_request_email_does_not_quote_the_states_note(
         (
             'application_info_requested',
             'pat@demo.example',
-            {'first_name': 'Pat', 'state_name': 'Kansas'},
+            {'first_name': 'Pat', 'state_name': 'Kansas', 'resubmit_by': _RESUBMIT_BY},
         )
     ]
 

@@ -187,7 +187,7 @@ export interface paths {
     head?: never;
     /**
      * Save My Application
-     * @description Saves a wizard step's answers while the application is a draft or waiting on information. `409 INVALID_TRANSITION` otherwise, or when changing the state after submitting.
+     * @description Saves a wizard step's answers while the application is a draft or waiting on information. `409 INVALID_TRANSITION` otherwise, when changing the state after submitting, or when replying to a request the state of qualifying license has not made.
      */
     patch: operations["Save_my_application_api_me_applications__application_id__patch"];
     trace?: never;
@@ -203,7 +203,7 @@ export interface paths {
     put?: never;
     /**
      * Accept An Attestation
-     * @description Records that you accepted this version of an attestation. `409 ATTESTATIONS_OUT_OF_DATE` when a newer version exists: read it and accept that one.
+     * @description Records that you accepted this version of an attestation. `409 ATTESTATIONS_OUT_OF_DATE` when a newer version exists: read it and accept that one. After a request for information, accept each one again to resubmit.
      */
     post: operations["Accept_an_attestation_api_me_applications__application_id__attestations_post"];
     delete?: never;
@@ -223,7 +223,7 @@ export interface paths {
     put?: never;
     /**
      * Submit My Application
-     * @description Sends a draft to the state of qualifying license, or resubmits one waiting on information, in one transaction. Refused with `409 INVALID_TRANSITION`, `409 STATE_NOT_LIVE`, or `409 ATTESTATIONS_OUT_OF_DATE` (the codes to accept are in `details`), `404` for a document that is not your unattached upload, and `409 DOCUMENT_NOT_CLEAN` for one whose malware scan is not finished or not clean (the file names are in `details`).
+     * @description Sends a draft to the state of qualifying license, or resubmits one waiting on information, in one transaction. Refused with `409 INVALID_TRANSITION`, `409 STATE_NOT_LIVE`, or `409 ATTESTATIONS_OUT_OF_DATE` (the codes to accept are in `details`; a resubmission needs each accepted since the request), `404` for a document that is not your unattached upload, and `409 DOCUMENT_NOT_CLEAN` for one whose malware scan is not finished or not clean (the file names are in `details`).
      */
     post: operations["Submit_my_application_api_me_applications__application_id__submit_post"];
     delete?: never;
@@ -371,7 +371,7 @@ export interface paths {
     head?: never;
     /**
      * Save My Profile
-     * @description Changes your date of birth, residence address, NCCPA certification number, or other names. Once your state has verified a field it is listed in `verified_fields`, and only the state changes it: `409 VERIFIED_BY_STATE`. A verified date of birth or NCCPA number that is still empty can be filled in. Your address stays yours to change, in the US only.
+     * @description Changes your date of birth, residence address, NCCPA certification number, or other names. Once your state has verified a field it is listed in `verified`, and only the state changes it: `409 VERIFIED_BY_STATE`. A verified date of birth or NCCPA number that is still empty can be filled in. Your address stays yours to change, in the US only.
      */
     patch: operations["Save_my_profile_api_me_profile_patch"];
     trace?: never;
@@ -581,6 +581,7 @@ export interface components {
        * Format: date-time
        */
       at: string;
+      kind: components["schemas"]["EventKind"];
       /** Note */
       note?: string | null;
       status: components["schemas"]["ApplicationStatus"];
@@ -595,7 +596,11 @@ export interface components {
      * ApplicationOut
      * @description A participation application as its PA sees it.
      *
-     *     ``request_note`` is the latest request for information from the state of qualifying license.
+     *     ``request_note`` is the latest request for information from the state of qualifying license,
+     *     and ``response_note`` the PA's reply.
+     *     While the application waits on information, ``requested_at`` says when that state asked,
+     *     ``resubmit_by`` the last day it must have the answer (Rule 3 §3.7(a)(1)), and ``attestations``
+     *     holds only what the PA accepted since the request reached them.
      * @example {
      *       "attestations": [],
      *       "claimed_license_expires_on": "2027-12-31",
@@ -605,6 +610,9 @@ export interface components {
      *       "kind": "initial",
      *       "opened_at": null,
      *       "request_note": null,
+     *       "requested_at": null,
+     *       "response_note": null,
+     *       "resubmit_by": null,
      *       "sql_state_code": "KS",
      *       "status": "draft",
      *       "sworn_at": null,
@@ -630,6 +638,12 @@ export interface components {
       opened_at: string | null;
       /** Request Note */
       request_note: string | null;
+      /** Requested At */
+      requested_at: string | null;
+      /** Response Note */
+      response_note: string | null;
+      /** Resubmit By */
+      resubmit_by: string | null;
       /** Sql State Code */
       sql_state_code: string;
       status: components["schemas"]["ApplicationStatus"];
@@ -693,6 +707,11 @@ export interface components {
       kind: components["schemas"]["ApplicationKind"];
       /** Opened At */
       opened_at: string | null;
+      /**
+       * Resubmit By
+       * @description While information is requested, the last day the state must have it
+       */
+      resubmit_by: string | null;
       /** Sql State Code */
       sql_state_code: string;
       status: components["schemas"]["ApplicationStatus"];
@@ -703,7 +722,9 @@ export interface components {
     };
     /**
      * ApplicationUpdate
-     * @description The fields a wizard step saves. Omitted fields keep their value; ``sql_state_code`` changes only in a draft.
+     * @description The fields a wizard step saves. Omitted fields keep their value.
+     *
+     *     ``sql_state_code`` changes only in a draft, and ``response_note`` only while waiting on information.
      * @example {
      *       "claimed_license_expires_on": "2027-12-31",
      *       "claimed_license_number": "PA-12345"
@@ -714,6 +735,8 @@ export interface components {
       claimed_license_expires_on?: string | null;
       /** Claimed License Number */
       claimed_license_number?: string | null;
+      /** Response Note */
+      response_note?: string | null;
       /** Sql State Code */
       sql_state_code?: string | null;
     };
@@ -857,6 +880,7 @@ export interface components {
      *           "timeline": [
      *             {
      *               "at": "2026-10-14T15:00:00Z",
+     *               "kind": "applied",
      *               "status": "submitted"
      *             }
      *           ]
@@ -1092,6 +1116,22 @@ export interface components {
       /** Details */
       details: string[];
     };
+    /**
+     * EventKind
+     * @description What a step was, for the PA to read: worked out from history, never stored.
+     * @enum {string}
+     */
+    EventKind:
+      | "applied"
+      | "applied_again"
+      | "resubmitted"
+      | "info_requested"
+      | "withdrawn_by_pa"
+      | "withdrawn_by_deadline"
+      | "eligible"
+      | "denied"
+      | "eligibility_withdrawn"
+      | "superseded";
     /**
      * LicenseComputedStatus
      * @description The statuses ``QualifyingLicenseStatus`` reports: the state's reported statuses, plus ``encumbered``.
@@ -1329,11 +1369,12 @@ export interface components {
      *         "postal_code": "66601",
      *         "region": "KS"
      *       },
-     *       "verified_fields": [
-     *         "date_of_birth",
-     *         "other_names",
-     *         "nccpa_certification_number"
-     *       ]
+     *       "verified": {
+     *         "nccpa_certification_number": {
+     *           "state_code": "KS",
+     *           "verified_at": "2026-10-20T15:00:00Z"
+     *         }
+     *       }
      *     }
      */
     ProfileOut: {
@@ -1348,8 +1389,10 @@ export interface components {
       /** Other Names */
       other_names: components["schemas"]["OtherName"][];
       residence: components["schemas"]["Residence"] | null;
-      /** Verified Fields */
-      verified_fields: string[];
+      /** Verified */
+      verified: {
+        [key: string]: components["schemas"]["Verification"];
+      };
     };
     /**
      * ProfileUpdate
@@ -1570,6 +1613,19 @@ export interface components {
       };
       /** Url */
       url: string;
+    };
+    /**
+     * Verification
+     * @description The state that verified a field, and when.
+     */
+    Verification: {
+      /** State Code */
+      state_code: string;
+      /**
+       * Verified At
+       * Format: date-time
+       */
+      verified_at: string;
     };
   };
   responses: never;

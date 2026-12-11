@@ -14,7 +14,47 @@ test.describe("A PA's dashboard", () => {
     await expect(main.getByText(/Sent to Kansas on/)).toBeVisible();
     await expect(main.getByText(/through Kansas' process/)).toBeVisible();
     await expect(main.getByRole("button", { name: "Withdraw application" })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "History" })).toBeVisible();
+    await expect(main.getByText("You applied to Kansas to join the PA Compact.")).toBeVisible();
     await expectAccessible(page);
+  });
+
+  test("An information request shows the state's note and how to answer it", async ({
+    page,
+    expectAccessible,
+  }) => {
+    await signIn(page, demoPa("ira.info"));
+
+    const main = page.getByRole("main");
+    await expect(main.getByText("Information requested")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Kansas' note" })).toBeVisible();
+    await expect(main.getByText("Upload your NCCPA certificate.")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Update your application" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("A PA asked for information a second time sees only the newest note, and answers it with a new reply", async ({
+    page,
+    expectAccessible,
+  }) => {
+    await signIn(page, demoPa("ari.asked-again"));
+    const main = page.getByRole("main");
+
+    await test.step("The dashboard shows the second note, and not the first", async () => {
+      await expect(main.getByText("The certificate is cut off. Upload both pages.")).toBeVisible();
+      await expect(main.getByText("Upload your NCCPA certificate.")).toHaveCount(0);
+    });
+
+    await test.step("The history lists both requests, and the PA's reply to the first", async () => {
+      await expect(main.getByText("Kansas asked you for more information.")).toHaveCount(2);
+      await expect(main.getByText("You resubmitted your application to Kansas.")).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    await test.step("The reply to the second request starts empty", async () => {
+      await main.getByRole("link", { name: "Update your application" }).click();
+      await expect(page.getByLabel(/Your reply to Kansas/)).toHaveValue("");
+    });
   });
 
   test("A denial says how to appeal", async ({ page, expectAccessible }) => {
