@@ -1,0 +1,140 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import type { CognitoUserSession } from "amazon-cognito-identity-js";
+
+import * as authLib from "src/lib/auth";
+import { AuthProvider, useAuth } from "./AuthContext";
+
+vi.mock("src/lib/auth");
+
+function makeSession(token: string, email: string): CognitoUserSession {
+  return {
+    getIdToken: () => ({
+      getJwtToken: () => token,
+      payload: { email },
+    }),
+  } as unknown as CognitoUserSession;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("AuthProvider", () => {
+  it("is loading until the stored session has been read", () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+    expect(result.current.isLoading).toBe(true);
+  });
+
+  it("holds the stored session's token and email once it has been read", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(
+      makeSession("restored-token", "user@example.com"),
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.idToken).toBe("restored-token");
+    expect(result.current.email).toBe("user@example.com");
+  });
+
+  it("holds no token or email when there is no stored session", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.idToken).toBeNull();
+    expect(result.current.email).toBeNull();
+  });
+
+  it("holds no token when reading the stored session throws", async () => {
+    vi.mocked(authLib.getCurrentSession).mockRejectedValue(
+      new Error("Network error"),
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.idToken).toBeNull();
+  });
+
+  it("holds the new session's token and email after signIn succeeds", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
+    vi.mocked(authLib.signIn).mockResolvedValue({
+      type: "success",
+      session: makeSession("new-token", "user@example.com"),
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.signIn("user@example.com", "password");
+    });
+
+    expect(result.current.idToken).toBe("new-token");
+    expect(result.current.email).toBe("user@example.com");
+  });
+
+  it("holds no token when signIn answers newPasswordRequired", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
+    vi.mocked(authLib.signIn).mockResolvedValue({
+      type: "newPasswordRequired",
+      user: {} as never,
+      userAttributes: {},
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.signIn("user@example.com", "password");
+    });
+
+    expect(result.current.idToken).toBeNull();
+  });
+
+  it("holds the new session's token after completeNewPassword succeeds", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
+    vi.mocked(authLib.completeNewPassword).mockResolvedValue(
+      makeSession("final-token", "user@example.com"),
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.completeNewPassword({} as never, "NewPass123!", {});
+    });
+
+    expect(result.current.idToken).toBe("final-token");
+  });
+
+  it("holds no token or email after signOut", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(
+      makeSession("active-token", "user@example.com"),
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.idToken).toBe("active-token"));
+
+    act(() => {
+      result.current.signOut();
+    });
+
+    expect(result.current.idToken).toBeNull();
+    expect(result.current.email).toBeNull();
+  });
+});
+
+describe("useAuth", () => {
+  it("throws when used outside AuthProvider", () => {
+    expect(() => renderHook(() => useAuth())).toThrow(
+      "useAuth must be used within AuthProvider",
+    );
+  });
+});
