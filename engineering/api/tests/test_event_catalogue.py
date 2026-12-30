@@ -2,22 +2,38 @@
 
 from pathlib import Path
 
-from licensing_api.handlers import HANDLERS
+from licensing_api.config import UserPool
+from licensing_api.fsmb import create_fsmb_client
+from licensing_api.handlers import worker_handlers
+from licensing_api.identity import create_identity_provider
+from licensing_api.nccpa import create_nccpa_client
 from licensing_api.repo.domain_event import EventType
+from tests.conftest import TEST_SETTINGS
 
 # The event types no Worker handler acts on, each with what acts on it instead. Only a new type
 # without a handler is added here; a type with a handler needs no entry.
 _EVENT_TYPES_WITH_NO_HANDLER = {
     EventType.PRACTITIONER_PROFILE_CHANGED: 'the change is copied to every state the PA is in',
     EventType.PRACTITIONER_EMAIL_CHANGE_REQUESTED: 'the verification code is sent',
+    EventType.QUALIFYING_LICENSE_RECORDED: 'history only',
+    EventType.QUALIFYING_LICENSE_RENEWED: 'history only',
     EventType.DOCUMENT_UPLOADED: 'history only',
     EventType.DOCUMENT_SCANNED: 'history only',
+    EventType.STATE_CONFIGURED: 'history only',
+    EventType.STATE_WENT_LIVE: 'history only',
+    EventType.COMPACT_FEE_SET: 'history only',
 }
 
 
 def test_every_event_type_has_a_handler_or_is_listed_with_what_acts_on_it_instead():
     """Fails when an event type is added and nothing acts on it, so that an event is never emitted and then forgotten."""
-    handled = {event_type for declared in HANDLERS for event_type in declared.event_types}
+    handlers = worker_handlers(
+        create_identity_provider(TEST_SETTINGS, UserPool.STAFF),
+        create_identity_provider(TEST_SETTINGS, UserPool.PA),
+        create_nccpa_client(TEST_SETTINGS),
+        create_fsmb_client(TEST_SETTINGS),
+    )
+    handled = {event_type for declared in handlers for event_type in declared.event_types}
 
     assert set(EventType) - handled == set(_EVENT_TYPES_WITH_NO_HANDLER)
 

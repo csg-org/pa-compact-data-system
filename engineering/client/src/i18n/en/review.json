@@ -1,0 +1,347 @@
+{
+  "queue": {
+    "title": "Applications to review",
+    "eligibility": {
+      "heading": "Applications for PA Compact eligibility",
+      "empty": "There are no applications to review. When a PA chooses {{state}} as their State of Qualifying License, their application appears in this list.",
+      "how": {
+        "summary": "How reviewing works for PA Compact eligibility",
+        "step1": "Open an application.",
+        "step2": "Check the license details and all requirements.",
+        "step3": "Wait for your state’s background check, then enter the date it was completed.",
+        "step4": "If you need more from the PA, ask in the application. You can also contact them directly.",
+        "step5": "Record your decision. PA Compact Commission emails the PA."
+      }
+    },
+    "privileges": {
+      "heading": "Compact Privilege applications",
+      "empty": "There are no applications to review. When a PA applies for a Compact Privilege in {{state}}, their application appears in this list.",
+      "how": {
+        "summary": "How reviewing works for Compact Privilege applications",
+        "step1": "Open an application.",
+        "step2": "Check {{state, possessive}} requirements.",
+        "step3": "If you need more from the PA, contact them directly.",
+        "step4": "Record your decision. PA Compact emails it to the PA and to their state of qualifying license."
+      }
+    },
+    "viewDecided": "View decided applications",
+    "moreThanShown": "Showing the first {{shown}} of {{total}} applications.",
+    "loadFailed": "We couldn’t load the applications. Try again."
+  },
+  "decided": {
+    "title": "Decided applications",
+    "heading": "Applications for PA Compact eligibility",
+    "empty": "{{state}} has not decided any applications yet.",
+    "back": "Back to applications to review"
+  },
+  "columns": {
+    "name": "Name",
+    "submitted": "Date submitted",
+    "status": "Status",
+    "daysLeft": "Days left",
+    "decision": "Decision",
+    "decided": "Date decided"
+  },
+  "status": {
+    "submitted": "Submitted",
+    "askedOn": "You asked on {{date}}",
+    "daysLeft": "{{count}} (to {{date}})"
+  },
+  "noAccess": "Only state staff review applications.",
+  "errorHeading": "Something went wrong",
+  "case": {
+    "title": "Application",
+    "kind": "Application for PA Compact eligibility",
+    "breadcrumbs": {
+      "home": "Home",
+      "queue": "Applications to review"
+    },
+    "notFound": "We couldn’t find this application. It may belong to another state.",
+    "loadFailed": "We couldn’t load this application. Try again.",
+    "askForMore": "Ask {{name}} for more information",
+    "notOnRecord": {
+      "heading": "License not in {{state, possessive}} records",
+      "text": "{{number}} isn’t in {{state, possessive}} records. If the number looks wrong, ask {{name}} for more information.",
+      "noNumber": "{{name}} gave no license number. Ask them for it before you decide."
+    },
+    "anotherPa": {
+      "heading": "License linked to another PA",
+      "text": "{{number}} is in {{state, possessive}} records as another PA’s license. If the number looks wrong, ask {{name}} for more information."
+    },
+    "notWithFsmb": {
+      "heading": "FSMB doesn’t list this license for the PA",
+      "text": "{{number}} is in {{state, possessive}} records, but FSMB’s report on {{name}} lists no license from {{state}} with that number. Check that the license is {{name}}’s before you decide."
+    },
+    "expiryDiffers": {
+      "heading": "License expiration date doesn’t match",
+      "text": "If you need more from the PA, ask for it through the dashboard or directly, if needed, instead of recording a decision."
+    },
+    "earlierDenial": {
+      "text": "{{name}} first applied for PA Compact eligibility on {{applied}}. On {{decided}}, {{state}} determined that {{name}} was not eligible.",
+      "link": "View {{name, possessive}} record"
+    },
+    "thread": {
+      "heading": "Information requested",
+      "asked": "You asked on {{date}}",
+      "replied": "{{name}} replied on {{date}}",
+      "waiting": "{{name}} has not replied yet.",
+      "file": "{{fileName}} ({{type}}, {{size}} KB)",
+      "downloadFailed": "We couldn’t open {{fileName}}. Try again."
+    },
+    "license": {
+      "heading": "License details",
+      "asOf": "{{state, possessive}} record as of {{date}}",
+      "caption": "The license the PA provided, compared with {{state, possessive}} record",
+      "item": "Item",
+      "provided": "The PA provided",
+      "record": "{{state, possessive}} record",
+      "match": "Same as {{state, possessive}} record",
+      "number": "State of Qualifying License number",
+      "expires": "License expiration date",
+      "notFound": "Not found",
+      "notProvided": "Not provided",
+      "yes": "Yes",
+      "no": "No",
+      "unrestricted": "full and unrestricted",
+      "restricted": "restricted",
+      "statusLine": "{{status}}, {{restriction}}.",
+      "issued": "Issued {{date}}.",
+      "checkWhose": "A license with this number is in {{state, possessive}} records. Check that it is this PA’s before you decide.",
+      "source": {
+        "manual": "Entered by {{state, possessive}} staff.",
+        "upload": "From a file {{state}} uploaded.",
+        "api": "Sent by {{state, possessive}} licensing system.",
+        "fsmb": "Reported by FSMB and recorded when {{state}} found the PA eligible."
+      }
+    },
+    "fsmb": {
+      "heading": "Licenses FSMB reports from {{state}}",
+      "asOf": "FSMB’s report as of {{date}}",
+      "caption": "Licenses FSMB reports from {{state}}, compared with the license the PA provided",
+      "number": "License number",
+      "expires": "Expiration date",
+      "status": "Status",
+      "numberMatches": "Number matches",
+      "expiryMatches": "Date matches",
+      "notGiven": "Not given",
+      "none": "FSMB’s report lists no license from {{state}}.",
+      "no_match": "FSMB found no one with this PA’s name and date of birth.",
+      "several_matches": "FSMB found more than one person with this PA’s name and date of birth, so none was used.",
+      "no_report": "FSMB has no report on this PA.",
+      "failed": "FSMB couldn’t be reached. It is asked again when the PA resubmits."
+    },
+    "eligibility": {
+      "heading": "Eligibility",
+      "intro": "Check all requirements before you decide.",
+      "program": "Graduated from a PA program accredited by ARC-PA",
+      "nccpa": "Holds a current NCCPA certification",
+      "conviction": "Never found guilty of a felony or misdemeanor by a court, including through a guilty, no contest plea, or other similar plea. The licensing board that obtains the criminal background check results shall not share the results with the PA Compact Commission or any other entity.",
+      "controlledSubstance": "Never had a controlled substance license, permit or registration suspended or revoked by a state or the DEA",
+      "ssn": "Has a Social Security number",
+      "license": "Holds a full and unrestricted PA license in {{state}}",
+      "adverseAction": "No PA license ever revoked. No PA license or Compact Privilege limited or restricted by an adverse action, now or in the last 2 years."
+    },
+    "certification": {
+      "found": "NCCPA reports: {{status}}.",
+      "dates": "Certified {{certified}}, expires {{expires}}.",
+      "checked": "Checked {{date}}.",
+      "lastNameDiffers": "NCCPA has a different last name for this certification number.",
+      "no_match": "NCCPA has no PA with this certification number.",
+      "failed": "NCCPA couldn’t be reached. It is asked again when the PA resubmits."
+    },
+    "personal": {
+      "heading": "Personal information",
+      "caption": "What the PA entered about themselves",
+      "item": "Item",
+      "details": "Details",
+      "legalName": "Full legal name",
+      "dateOfBirth": "Date of birth",
+      "email": "Email for compact messages",
+      "residence": "Primary residence address",
+      "otherNames": "Other names used",
+      "nccpaNumber": "Current NCCPA certification number",
+      "program": "PA program and year",
+      "none": "None"
+    },
+    "attestations": {
+      "heading": "Attestations, attested to on {{date}}",
+      "headingUndated": "Attestations",
+      "signed": "Signed by typing their full legal name: {{name}}, {{date}}."
+    }
+  },
+  "request": {
+    "heading": "Your review",
+    "requiredNote": "A red asterisk (*) indicates a required field.",
+    "label": "What do you need from {{name}}?",
+    "hint": "The PA Compact Commission emails {{name}} a link to the application. {{name}} sees your note there, not in the email. If {{name}} doesn’t resubmit by {{date}}, the application is withdrawn. Don’t include background check results.",
+    "send": "Send request",
+    "cancel": "Cancel",
+    "errorHeading": "There is a problem",
+    "noteRequired": "Enter what you need from the PA",
+    "sendFailed": "We couldn’t send your request. The application may no longer be waiting on your state. Go back to the application and try again.",
+    "mayNotAsk": "You can’t ask for more information on this application now. It is waiting on the PA, already decided, or you don’t have permission to review it."
+  },
+  "notice": {
+    "requested": {
+      "heading": "Request sent: {{name}}",
+      "text": "PA Compact Commission emailed {{name}}. The application waits for {{name}} to submit additional requested information, until {{date}}."
+    },
+    "eligible": {
+      "heading": "Decision recorded: {{name}} is eligible",
+      "text": "PA Compact Commission emailed {{name}} the decision and that {{name}} can apply for Compact Privileges."
+    },
+    "notEligible": {
+      "heading": "Decision recorded: {{name}} is not eligible",
+      "text": "PA Compact Commission emailed {{name}} the decision and that {{name}} can appeal to {{state}}."
+    },
+    "viewRecord": "View {{name, possessive}} record"
+  },
+  "record": {
+    "breadcrumb": "PA records",
+    "notFound": "We couldn’t find this PA’s record. Your state may have no record of them.",
+    "loadFailed": "We couldn’t load this record. Try again.",
+    "noApplication": "{{name}} has not applied for PA Compact eligibility.",
+    "summary": {
+      "heading": {
+        "draft": "Application not submitted",
+        "submitted": "Application under review",
+        "info_requested": "Waiting for more information from the PA",
+        "eligible": "Eligible to participate in the compact",
+        "denied": "Not eligible to participate in the compact",
+        "withdrawn": "Application withdrawn",
+        "eligibility_withdrawn": "Eligibility withdrawn",
+        "superseded": "Application replaced by a newer one"
+      },
+      "stateOfLicense": "{{state}} is {{name, possessive}} State of Qualifying License.",
+      "license": "License {{number}}, expires {{date}}.",
+      "verified": "Verified by {{by}} on {{date}}.",
+      "backgroundCheck": "Background check completed {{date}}.",
+      "decided": "Decision recorded by {{by}} on {{date}}.",
+      "reason": "Reason: {{reason}}.",
+      "appeal": "{{name}} can appeal to {{state}} under its law and rules.",
+      "applied": "Applied to {{state}} on {{date}}."
+    },
+    "eligibility": {
+      "checked": "{{state}} checked every requirement on {{date}}.",
+      "reviewed": "{{state}} reviewed these requirements on {{date}}."
+    },
+    "documents": {
+      "heading": "Documents attached to the decision"
+    },
+    "privileges": {
+      "heading": "Compact Privileges",
+      "noneYet": "None yet.",
+      "none": "None."
+    },
+    "history": {
+      "heading": "History",
+      "date": "Date",
+      "what": "What happened",
+      "by": "By",
+      "kind": {
+        "application_submitted": "Application submitted",
+        "information_requested": "More information requested",
+        "application_resubmitted": "Application resubmitted",
+        "requirements_and_license_checked": "The requirements and the license checked",
+        "background_check_recorded": "Background check review recorded",
+        "decided_eligible": "Decision recorded: Eligible",
+        "decided_not_eligible": "Decision recorded: Not eligible",
+        "application_withdrawn": "Application withdrawn",
+        "eligibility_withdrawn": "Eligibility withdrawn",
+        "email_sent": "Email sent to the PA"
+      }
+    }
+  },
+  "review": {
+    "heading": "Your review",
+    "intro": "If you need more from the PA, ask for it through the dashboard or directly, if needed, instead of recording a decision.",
+    "backgroundCheck": {
+      "heading": "Background check",
+      "label": "Date the background check was completed",
+      "hint": "PA Compact told the PA to submit to an FBI criminal background check to the State of Qualifying License, including fingerprints, through that state’s process within 60 days of applying. Don’t enter or upload the results or share the results with any other entity outside the State of Qualifying License."
+    },
+    "checked": "I checked the license details and the requirements",
+    "decision": {
+      "label": "Decision",
+      "eligible": "Eligible",
+      "notEligible": "Not eligible",
+      "noLicense": "{{state}} has no record of this license, and neither does FSMB. Enter the license in your records first, or ask the PA for more information."
+    },
+    "reason": {
+      "label": "Reason",
+      "placeholder": "- Select -"
+    },
+    "documents": {
+      "label": "Documents that support your decision",
+      "hint": "Don’t include background check results.",
+      "remove": "Remove {{fileName}}"
+    },
+    "record": "Record decision",
+    "missing": {
+      "heading": "Complete these items to record your decision:",
+      "date": {
+        "summary": "Enter the date the background check was completed.",
+        "inline": "Enter the date the background check was completed."
+      },
+      "dateNotReal": {
+        "summary": "Enter a real date for the background check, with a four-digit year.",
+        "inline": "Enter a real date, with a four-digit year."
+      },
+      "checked": {
+        "summary": "Check the box to confirm you checked the license details and the requirements.",
+        "inline": "Check the box to confirm you checked the license details and all of the requirements."
+      },
+      "decision": {
+        "summary": "Choose Eligible or Not eligible.",
+        "inline": "Choose Eligible or Not eligible."
+      },
+      "reason": {
+        "summary": "Choose a reason.",
+        "inline": "Choose a reason."
+      }
+    },
+    "confirm": {
+      "heading": "Record your decision",
+      "eligible": "{{name}} is eligible to participate in the compact, and {{state}} will serve as their state of qualifying license. PA Compact Commission will email {{name}} the decision and that {{name}} can apply for Compact Privileges.",
+      "notEligible": "{{name}} is not eligible to participate in the compact. PA Compact Commission will email {{name}} the decision and that {{name}} can appeal to {{state}}."
+    },
+    "refused": {
+      "heading": "Your decision was not recorded",
+      "LICENSE_NOT_ON_RECORD": "Neither your state’s records nor FSMB has a license under the number the PA gave. Enter the license in your records, then record the decision again.",
+      "LINKED_TO_ANOTHER_PA": "This license belongs to another PA in your state’s records. Check who it belongs to before you decide.",
+      "INVALID_TRANSITION": "This application is no longer waiting on your state. It may be waiting on the PA, or already decided. Go back to the list of applications.",
+      "DOCUMENT_NOT_CLEAN": "One of your documents is still being checked for malware, or did not pass. Remove it or wait a moment, then record the decision again.",
+      "futureDate": "The date the background check was completed can’t be in the future.",
+      "other": "Something went wrong. Try again."
+    }
+  },
+  "licenseEntry": {
+    "heading": "Enter the license from your records",
+    "intro": "If {{state}} issued this license, enter it as your own system shows it. It becomes {{state, possessive}} record, and you can then find the PA eligible.",
+    "number": "License number",
+    "numberHint": "The number the PA gave. If it looks wrong, ask the PA for more information.",
+    "status": "Status",
+    "statusDate": {
+      "label": "Status as of",
+      "name": "Status as of",
+      "hint": "The day the license got this status. For an active license, this is usually the day it was issued."
+    },
+    "issued": "Issue date (optional)",
+    "issuedName": "Issue date",
+    "expires": "Expiration date (optional)",
+    "expiresName": "Expiration date",
+    "unrestricted": "The license is full and unrestricted",
+    "save": "Save license",
+    "missing": {
+      "heading": "Complete these items to save the license:",
+      "statusDate": "Enter the day the license got its status.",
+      "statusDateNotReal": "Enter a real date for the day the license got its status, with a four-digit year.",
+      "issued": "Enter the issue date as a real month, day, and four-digit year, or leave all three empty.",
+      "expires": "Enter the expiration date as a real month, day, and four-digit year, or leave all three empty."
+    },
+    "refused": {
+      "heading": "The license was not saved",
+      "text": "Something went wrong. Check the dates and try again."
+    }
+  }
+}

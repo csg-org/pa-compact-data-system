@@ -31,7 +31,7 @@ describe("ProtectedRoute", () => {
     expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
   });
 
-  it("redirects to /login and renders nothing when not signed in", async () => {
+  it("redirects to the staff sign-in page and renders nothing when not signed in, from a browser that has not signed in as a PA", async () => {
     vi.mocked(useAuth).mockReturnValue({
       isLoading: false,
       idToken: null,
@@ -46,6 +46,47 @@ describe("ProtectedRoute", () => {
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/login"));
     expect(container.firstChild).toBeNull();
+  });
+
+  it("redirects a browser that last signed in as a PA to the PA sign-in page", async () => {
+    localStorage.setItem("pa-compact.signInEntry", "pa");
+    vi.mocked(useAuth).mockReturnValue({
+      isLoading: false,
+      idToken: null,
+      email: null,
+    } as ReturnType<typeof useAuth>);
+
+    render(
+      <ProtectedRoute>
+        <div>Protected content</div>
+      </ProtectedRoute>,
+    );
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/pa/login"));
+    localStorage.clear();
+  });
+
+  it("says why when the visitor was signed out for being idle", async () => {
+    localStorage.setItem(
+      "pa-compact.lastActivity",
+      String(Date.now() - 10 * 60_000),
+    );
+    vi.mocked(useAuth).mockReturnValue({
+      isLoading: false,
+      idToken: null,
+      email: null,
+    } as ReturnType<typeof useAuth>);
+
+    render(
+      <ProtectedRoute>
+        <div>Protected content</div>
+      </ProtectedRoute>,
+    );
+
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith("/login?signedOut=idle"),
+    );
+    localStorage.clear();
   });
 
   it("renders its children, with no redirect, when signed in", () => {

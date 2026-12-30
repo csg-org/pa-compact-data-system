@@ -1,0 +1,90 @@
+[
+  {
+    "email": "alex.admin@example.org"
+  },
+  {
+    "email": "blair.admin@example.org"
+  },
+  {
+    "email": "casey.admin@example.org"
+  },
+  {
+    "email": "devon.admin@example.org"
+  },
+  {
+    "email": "inactive@example.com"
+  },
+  {
+    "email": "backfill@example.com",
+    "invited": true
+  },
+  {
+    "email": "kansas.staff@demo.example"
+  },
+  {
+    "email": "kansas.admin@demo.example"
+  },
+  {
+    "email": "oklahoma.staff@demo.example"
+  },
+  {
+    "email": "avery.active@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "lex.license-action@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "dana.draft@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "sam.submitted@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "ira.info@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "dee.denied@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "wren.withdrawn@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "sol.superseded@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "pia.expired@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "enzo.encumbered@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "eli.withdrawn-eligibility@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "bea.barred-until@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "ned.bar-ended@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "ari.asked-again@demo.example",
+    "pool": "pa"
+  },
+  {
+    "email": "rae.review@demo.example",
+    "pool": "pa"
+  }
+]

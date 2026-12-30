@@ -36,6 +36,8 @@ beforeEach(() => {
     signOut: vi.fn(),
     signIn: vi.fn(),
     completeNewPassword: vi.fn(),
+    verifyTotpSetup: vi.fn(),
+    answerTotp: vi.fn(),
   });
   vi.mocked(getCurrentSession).mockResolvedValue({
     getIdToken: () => ({ getJwtToken: () => "valid-token" }),
@@ -208,6 +210,20 @@ describe("the application's first step", () => {
     await expectNoAxeViolations(container);
   });
 
+  it("offers only live states in the state field", async () => {
+    routeApplicationPageRequests();
+    render(<Page />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Start your application" }),
+    );
+
+    const select = await screen.findByRole("combobox", { name: "State *" });
+    const offeredStateNames = within(select)
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+    expect(offeredStateNames).toEqual(["Kansas", "Oklahoma"]);
+  });
+
   it("explains how joining works, with no form yet, to a PA with no application", async () => {
     routeApplicationPageRequests();
     const { container } = render(<Page />);
@@ -305,11 +321,7 @@ describe("the application's first step", () => {
       screen.queryByRole("combobox", { name: "State *" }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Kansas", { selector: "p" })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "To apply through another state, withdraw this application and apply again.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/withdraw/i)).not.toBeInTheDocument();
     expect(
       screen.getByText(
         "Only if Kansas' note asks for one. One file: PDF, Word, PNG or JPEG.",

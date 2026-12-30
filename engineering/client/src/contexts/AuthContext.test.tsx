@@ -73,7 +73,7 @@ describe("AuthProvider", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     await act(async () => {
-      await result.current.signIn("user@example.com", "password");
+      await result.current.signIn("staff", "user@example.com", "password");
     });
 
     expect(result.current.idToken).toBe("new-token");
@@ -92,7 +92,7 @@ describe("AuthProvider", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     await act(async () => {
-      await result.current.signIn("user@example.com", "password");
+      await result.current.signIn("staff", "user@example.com", "password");
     });
 
     expect(result.current.idToken).toBeNull();
@@ -100,9 +100,10 @@ describe("AuthProvider", () => {
 
   it("holds the new session's token after completeNewPassword succeeds", async () => {
     vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
-    vi.mocked(authLib.completeNewPassword).mockResolvedValue(
-      makeSession("final-token", "user@example.com"),
-    );
+    vi.mocked(authLib.completeNewPassword).mockResolvedValue({
+      type: "success",
+      session: makeSession("final-token", "user@example.com"),
+    });
 
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -114,16 +115,67 @@ describe("AuthProvider", () => {
     expect(result.current.idToken).toBe("final-token");
   });
 
-  it("holds no token or email after signOut", async () => {
+  it("holds no token when completeNewPassword answers totpSetupRequired", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
+    vi.mocked(authLib.completeNewPassword).mockResolvedValue({
+      type: "totpSetupRequired",
+      user: {} as never,
+      secret: "JBSWY3DPEHPK3PXP",
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.completeNewPassword({} as never, "NewPass123!", {});
+    });
+
+    expect(result.current.idToken).toBeNull();
+  });
+
+  it("holds the new session's token after verifyTotpSetup succeeds", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
+    vi.mocked(authLib.verifyTotpSetup).mockResolvedValue(
+      makeSession("enrolled-token", "user@example.com"),
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.verifyTotpSetup({} as never, "123456");
+    });
+
+    expect(result.current.idToken).toBe("enrolled-token");
+  });
+
+  it("holds the new session's token after answerTotp succeeds", async () => {
+    vi.mocked(authLib.getCurrentSession).mockResolvedValue(null);
+    vi.mocked(authLib.answerTotp).mockResolvedValue(
+      makeSession("mfa-token", "user@example.com"),
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.answerTotp({} as never, "123456");
+    });
+
+    expect(result.current.idToken).toBe("mfa-token");
+  });
+
+  it("holds no token or email once signOut has finished", async () => {
     vi.mocked(authLib.getCurrentSession).mockResolvedValue(
       makeSession("active-token", "user@example.com"),
     );
+    vi.mocked(authLib.signOut).mockResolvedValue(undefined);
 
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
     await waitFor(() => expect(result.current.idToken).toBe("active-token"));
 
-    act(() => {
-      result.current.signOut();
+    await act(async () => {
+      await result.current.signOut();
     });
 
     expect(result.current.idToken).toBeNull();

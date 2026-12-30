@@ -4,6 +4,86 @@
  */
 
 export interface paths {
+  "/api/admin/staff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create A Commission Staff Member
+     * @description Creates the account and emails the person an invitation with a temporary password. At their first sign-in they choose a password and set up an authenticator app. `409 USER_EXISTS` when any account already has the email.
+     */
+    post: operations["Create_a_Commission_staff_member_api_admin_staff_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/staff/deactivate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Deactivate A Commission Staff Member
+     * @description Refuses every request the user makes from now on. Deactivating an inactive user changes nothing.
+     */
+    post: operations["Deactivate_a_Commission_staff_member_api_admin_staff_deactivate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/staff/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change A Commission Staff Member'S Grants
+     * @description Replaces the user's grants in this state. The change applies from their next request.
+     */
+    put: operations["Change_a_Commission_staff_member_s_grants_api_admin_staff_permissions_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/staff/resend-invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resend A Commission Staff Member'S Invitation
+     * @description Emails the person a new invitation with a new temporary password, for when the first one expired or was lost. Once the person has signed in, nothing is sent. `409 USER_INACTIVE` when the account is deactivated.
+     */
+    post: operations["Resend_a_Commission_staff_member_s_invitation_api_admin_staff_resend_invite_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/admin/status": {
     parameters: {
       query?: never;
@@ -78,6 +158,230 @@ export interface paths {
     get: operations["Download_any_document_api_commission_documents__document_id__download_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/fee": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save The Compact Fee
+     * @description The Commission fee a PA pays per privilege, with the state fee. It takes effect today; earlier fees are kept. The amount already in force changes nothing.
+     */
+    put: operations["Save_the_compact_fee_api_commission_fee_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/member-contacts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Member State Contacts For The Commission
+     * @description Every member state's contact for other states, by state name. Staff in member states and the Commission see it; PAs and the public cannot.
+     */
+    get: operations["List_member_state_contacts_for_the_Commission_api_commission_member_contacts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get The Compact Settings
+     * @description The Commission's fee per privilege in force today, and every state's standing in the compact, by name.
+     */
+    get: operations["Get_the_compact_settings_api_commission_settings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/states/{state_code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Any State Settings
+     * @description Any state's settings and its standing in the compact.
+     */
+    get: operations["Get_any_state_settings_api_commission_states__state_code__get"];
+    /**
+     * Save Any State Settings
+     * @description Replaces a state's settings, and its membership and whether it can be a state of qualifying license, which only the Commission sets. A live state stays both.
+     */
+    put: operations["Save_any_state_settings_api_commission_states__state_code__put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/states/{state_code}/go-live": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make A State Live
+     * @description Lets PAs pick the state. It cannot be undone. Only a member can go live, once its membership has started, it can be a state of qualifying license, and it has a privilege fee in force.
+     */
+    post: operations["Make_a_state_live_api_commission_states__state_code__go_live_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/states/{state_code}/staff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create Any State'S Staff Member
+     * @description Creates the account and emails the person an invitation with a temporary password. At their first sign-in they choose a password and set up an authenticator app. `409 USER_EXISTS` when any account already has the email.
+     */
+    post: operations["Create_any_state_s_staff_member_api_commission_states__state_code__staff_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/states/{state_code}/staff/deactivate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Deactivate Any State'S Staff Member
+     * @description Refuses every request the user makes from now on. Deactivating an inactive user changes nothing.
+     */
+    post: operations["Deactivate_any_state_s_staff_member_api_commission_states__state_code__staff_deactivate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/states/{state_code}/staff/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change Any State'S Staff Member'S Grants
+     * @description Replaces the user's grants in this state. The change applies from their next request.
+     */
+    put: operations["Change_any_state_s_staff_member_s_grants_api_commission_states__state_code__staff_permissions_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/states/{state_code}/staff/resend-invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resend Any State'S Staff Member'S Invitation
+     * @description Emails the person a new invitation with a new temporary password, for when the first one expired or was lost. Once the person has signed in, nothing is sent. `409 USER_INACTIVE` when the account is deactivated.
+     */
+    post: operations["Resend_any_state_s_staff_member_s_invitation_api_commission_states__state_code__staff_resend_invite_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/states/{state_code}/staff/reset-mfa": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reset Any State'S Staff Member'S Authenticator
+     * @description Removes the user's authenticator app, so at their next sign-in they set up a new one. Check the person's identity some other way before calling this.
+     */
+    post: operations["Reset_any_state_s_staff_member_s_authenticator_api_commission_states__state_code__staff_reset_mfa_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/commission/users/reset-mfa": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reset Any User'S Authenticator
+     * @description Removes the user's authenticator app, so at their next sign-in they set up a new one. Check the person's identity some other way before calling this. Any PA, or any state or Commission staff member, but not the system operator. A PA has no state and no grants.
+     */
+    post: operations["Reset_any_user_s_authenticator_api_commission_users_reset_mfa_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -445,11 +749,113 @@ export interface paths {
     };
     /**
      * List States
-     * @description Every US jurisdiction, by name, with its membership and whether it is live.
+     * @description Every US jurisdiction, by name, with its membership, whether it is live, and its practice requirements link.
      */
     get: operations["List_states_api_public_states_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/applications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List A State'S Applications To Review
+     * @description The applications naming this state as the state of qualifying license that it has not decided: submitted, or waiting on the PA. Oldest first by default.
+     */
+    get: operations["List_a_state_s_applications_to_review_api_states__state_code__applications_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/applications/decided": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List A State'S Decided Applications
+     * @description The applications this state found eligible or not eligible, including those whose eligibility later ended. Newest decision first by default. It is a list of its own, not a filter on the list to review, because the two are ordered differently.
+     */
+    get: operations["List_a_state_s_decided_applications_api_states__state_code__applications_decided_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/applications/{application_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get One Of A State'S Applications
+     * @description One application with the PA's details, the license they gave beside the state's record, the statements they agreed to, and each request for information with its reply. Each read is written to the audit log.
+     */
+    get: operations["Get_one_of_a_state_s_applications_api_states__state_code__applications__application_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/applications/{application_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record Whether A Pa Is Eligible
+     * @description Records the state's decision on a submitted application (Rule 3 §3.4(b)) with the day the background check was completed, never its results (Rule 4 §4.2(g)). Eligible links the PA's license to them and marks it and their profile verified. The PA and the Commission are emailed.
+     *
+     *     Refused with `422` for a background check date in the future or a reason that is not one of the application's `denial_reasons`; `409 INVALID_TRANSITION` unless the application is submitted; `409 LICENSE_NOT_ON_RECORD` for eligible when neither the state nor FSMB has a license under the number the PA gave; `409 LINKED_TO_ANOTHER_PA` when that license belongs to another PA; `404` for a document that is not the caller's own unattached upload for this state; and `409 DOCUMENT_NOT_CLEAN` for one whose malware scan is not finished or not clean (the file names are in `details`). A refused decision saves nothing.
+     */
+    post: operations["Record_whether_a_PA_is_eligible_api_states__state_code__applications__application_id__decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/applications/{application_id}/information-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask A Pa For More Information
+     * @description Sends the application back to the PA with a note saying what the state needs (Rule 3 §3.4(a)(6)). The PA is emailed a link, never the note itself, and answers by resubmitting. The state may ask as many times as it needs, but only while it has the application: one that is waiting on the PA, decided, or withdrawn is `409 INVALID_TRANSITION`.
+     */
+    post: operations["Ask_a_PA_for_more_information_api_states__state_code__applications__application_id__information_requests_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -516,6 +922,210 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/states/{state_code}/member-contacts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Member State Contacts
+     * @description Every member state's contact for other states, by state name. Staff in member states and the Commission see it; PAs and the public cannot.
+     */
+    get: operations["List_member_state_contacts_api_states__state_code__member_contacts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/practitioners/{practitioner_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get A Pa'S Record
+     * @description A PA's details, the application they sent most recently with the decision on it, and what has happened to it. A state reaches a PA who applied through it, sent it a privilege request, or holds a license there; any other PA is `404`. Each read is written to the audit log.
+     */
+    get: operations["Get_a_PA_s_record_api_states__state_code__practitioners__practitioner_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/qualifying-licenses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Record A State'S Qualifying License
+     * @description Creates the license, or updates the one with this number in the state, and links it to a PA when `match` identifies exactly one. A write that changes nothing records nothing. A license already linked to a PA stays with them: a write whose `match` names someone else saves nothing and is `409 LINKED_TO_ANOTHER_PA`. A state that is not a member is `404`.
+     */
+    put: operations["Record_a_state_s_qualifying_license_api_states__state_code__qualifying_licenses_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/qualifying-licenses/{license_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get A State'S Qualifying License
+     * @description One of the state's licenses, with each change labelled a renewal, deactivation, reinstatement, or other.
+     */
+    get: operations["Get_a_state_s_qualifying_license_api_states__state_code__qualifying_licenses__license_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get State Settings
+     * @description The state's fee in force today, what a PA must provide, its practice requirements link, who gets its emails, and its contact for other states.
+     */
+    get: operations["Get_state_settings_api_states__state_code__settings_get"];
+    /**
+     * Save State Settings
+     * @description Replaces the settings with the form given. A new fee takes effect today; earlier fees are kept. A form that matches the stored settings changes nothing.
+     */
+    put: operations["Save_state_settings_api_states__state_code__settings_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/staff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create A State'S Staff Member
+     * @description Creates the account and emails the person an invitation with a temporary password. At their first sign-in they choose a password and set up an authenticator app. `409 USER_EXISTS` when any account already has the email.
+     */
+    post: operations["Create_a_state_s_staff_member_api_states__state_code__staff_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/staff/deactivate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Deactivate A State'S Staff Member
+     * @description Refuses every request the user makes from now on. Deactivating an inactive user changes nothing.
+     */
+    post: operations["Deactivate_a_state_s_staff_member_api_states__state_code__staff_deactivate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/staff/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change A State'S Staff Member'S Grants
+     * @description Replaces the user's grants in this state. The change applies from their next request.
+     */
+    put: operations["Change_a_state_s_staff_member_s_grants_api_states__state_code__staff_permissions_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/staff/resend-invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resend A State'S Staff Member'S Invitation
+     * @description Emails the person a new invitation with a new temporary password, for when the first one expired or was lost. Once the person has signed in, nothing is sent. `409 USER_INACTIVE` when the account is deactivated.
+     */
+    post: operations["Resend_a_state_s_staff_member_s_invitation_api_states__state_code__staff_resend_invite_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/states/{state_code}/staff/reset-mfa": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reset A State'S Staff Member'S Authenticator
+     * @description Removes the user's authenticator app, so at their next sign-in they set up a new one. Check the person's identity some other way before calling this.
+     */
+    post: operations["Reset_a_state_s_staff_member_s_authenticator_api_states__state_code__staff_reset_mfa_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -541,6 +1151,21 @@ export interface components {
       version: number;
     };
     /**
+     * AcceptedStatementOut
+     * @description A statement the PA agreed to, with the words they agreed to.
+     */
+    AcceptedStatementOut: {
+      /**
+       * Accepted At
+       * Format: date-time
+       */
+      accepted_at: string;
+      /** Code */
+      code: string;
+      /** Text */
+      text: string;
+    };
+    /**
      * Action
      * @description The primary action, and when it is unavailable, every reason why.
      */
@@ -557,6 +1182,188 @@ export interface components {
      * @enum {string}
      */
     ActionKind: "apply_for_participation" | "apply_for_privileges";
+    /**
+     * AdministratorIn
+     * @description The state's contact for other member states and the Commission.
+     */
+    AdministratorIn: {
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
+      /** Phone */
+      phone?: string | null;
+    };
+    /**
+     * AdministratorOut
+     * @description A state's contact for other member states and the Commission.
+     * @example {
+     *       "email": "licensing@ks.example",
+     *       "name": "Kai Kansas",
+     *       "phone": "555-0100"
+     *     }
+     */
+    AdministratorOut: {
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
+      /** Phone */
+      phone: string | null;
+    };
+    /**
+     * ApplicationCaseOut
+     * @description One application as the staff reviewing it see it.
+     *
+     *     ``certification`` is null until NCCPA has been asked, which happens shortly after the PA
+     *     submits, and stays null for a PA who gave no certification number.
+     *     ``information_requests`` is newest first. ``answer_by_if_asked`` is the last day the state
+     *     must have the PA's answer if it asks for information: 60 days from the day the state received
+     *     the application, however often it asks (Rule 3 §3.7(a)(1)). ``may_review`` says whether the caller may ask
+     *     for information or record a decision now: they hold ``write`` and the application is submitted.
+     *     ``may_find_eligible`` says whether that decision may be eligible, which also needs a license
+     *     to link to the PA: the state's record, or one FSMB reported, under the number the PA gave.
+     *     ``denial_reasons`` are the reasons to choose from for a decision of not eligible.
+     * @example {
+     *       "age_days": 6,
+     *       "answer_by_if_asked": "2026-12-13",
+     *       "certification": {
+     *         "certified_on": "2015-09-01",
+     *         "expires_on": "2027-12-31",
+     *         "fetched_at": "2026-10-14T15:04:09Z",
+     *         "last_name_differs": false,
+     *         "outcome": "found",
+     *         "status": "Certified"
+     *       },
+     *       "days_left": null,
+     *       "decided_at": null,
+     *       "denial_reasons": [
+     *         {
+     *           "code": "nccpa_not_current",
+     *           "label": "Does not hold current NCCPA certification"
+     *         }
+     *       ],
+     *       "earlier_denial": null,
+     *       "id": "3d7e2a91-6b0c-4f58-a2e4-9c1b8f0d5e36",
+     *       "information_requests": [],
+     *       "license": {
+     *         "claimed_expires_on": "2027-06-30",
+     *         "claimed_number": "PA-000123",
+     *         "expiry_matches": true,
+     *         "fsmb": {
+     *           "as_of": "2026-10-01T12:00:00Z",
+     *           "fetched_at": "2026-10-14T15:04:09Z",
+     *           "licenses": [
+     *             {
+     *               "expires_on": "2027-06-30",
+     *               "expiry_matches": true,
+     *               "issued_on": "2021-07-01",
+     *               "license_number": "PA-000123",
+     *               "license_type": "Full",
+     *               "number_matches": true,
+     *               "reported_on": "2026-09-15",
+     *               "status": "Active"
+     *             }
+     *           ],
+     *           "outcome": "found"
+     *         },
+     *         "number_matches": true,
+     *         "on_record": {
+     *           "as_of": "2026-10-12T09:00:00Z",
+     *           "expires_on": "2027-06-30",
+     *           "is_unrestricted": true,
+     *           "issued_on": "2021-07-01",
+     *           "license_number": "PA-000123",
+     *           "source": "manual",
+     *           "status": "active"
+     *         },
+     *         "on_record_belongs_to_another_pa": false
+     *       },
+     *       "may_find_eligible": true,
+     *       "may_review": true,
+     *       "name": "Jordan Sample",
+     *       "opened_at": "2026-10-14T15:04:05Z",
+     *       "personal": {
+     *         "correspondence_email": "jordan@sample-pa.example",
+     *         "date_of_birth": "1988-03-14",
+     *         "legal_name": "Jordan Alex Sample",
+     *         "nccpa_certification_number": "1234567",
+     *         "other_names": [],
+     *         "pa_program_graduation_year": 2015,
+     *         "pa_program_name": "Sample University PA program",
+     *         "residence_city": "Sample City",
+     *         "residence_line1": "100 Sample Street",
+     *         "residence_postal_code": "66002",
+     *         "residence_region": "KS"
+     *       },
+     *       "practitioner_id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+     *       "requested_at": null,
+     *       "resubmit_by": null,
+     *       "statements": [
+     *         {
+     *           "accepted_at": "2026-10-14T15:04:05Z",
+     *           "code": "truthfulness",
+     *           "text": "I attest that the information in this application is true and accurate."
+     *         }
+     *       ],
+     *       "status": "submitted",
+     *       "sworn_at": "2026-10-14T15:04:05Z",
+     *       "sworn_name": "Jordan Alex Sample"
+     *     }
+     */
+    ApplicationCaseOut: {
+      /** Age Days */
+      age_days: number;
+      /**
+       * Answer By If Asked
+       * Format: date
+       */
+      answer_by_if_asked: string;
+      certification: components["schemas"]["CertificationLookupOut"] | null;
+      /** Days Left */
+      days_left: number | null;
+      /** Decided At */
+      decided_at: string | null;
+      /** Denial Reasons */
+      denial_reasons: components["schemas"]["DenialReasonOut"][];
+      earlier_denial: components["schemas"]["EarlierDenialOut"] | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Information Requests */
+      information_requests: components["schemas"]["InformationRequestOut"][];
+      license: components["schemas"]["LicenseComparisonOut"];
+      /** May Find Eligible */
+      may_find_eligible: boolean;
+      /** May Review */
+      may_review: boolean;
+      /** Name */
+      name: string;
+      /**
+       * Opened At
+       * Format: date-time
+       */
+      opened_at: string;
+      personal: components["schemas"]["PersonalInformationOut"];
+      /**
+       * Practitioner Id
+       * Format: uuid
+       */
+      practitioner_id: string;
+      /** Requested At */
+      requested_at: string | null;
+      /** Resubmit By */
+      resubmit_by: string | null;
+      /** Statements */
+      statements: components["schemas"]["AcceptedStatementOut"][];
+      status: components["schemas"]["ApplicationStatus"];
+      /** Sworn At */
+      sworn_at: string | null;
+      /** Sworn Name */
+      sworn_name: string | null;
+    };
     /**
      * ApplicationCreate
      * @description The state the PA designates as their state of qualifying license (Rule 3 §3.4(a)(2)).
@@ -653,6 +1460,56 @@ export interface components {
       withdrawn_at: string | null;
     };
     /**
+     * ApplicationRowOut
+     * @description One application in a state's list.
+     *
+     *     ``age_days`` counts from the day the state received it. While the application waits on the
+     *     PA, ``requested_at`` is when the state asked, ``resubmit_by`` the last day it must have the
+     *     answer (Rule 3 §3.7(a)(1)), and ``days_left`` the days until then; all three are null otherwise.
+     * @example {
+     *       "age_days": 6,
+     *       "days_left": null,
+     *       "decided_at": null,
+     *       "id": "3d7e2a91-6b0c-4f58-a2e4-9c1b8f0d5e36",
+     *       "name": "Jordan Sample",
+     *       "opened_at": "2026-10-14T15:04:05Z",
+     *       "practitioner_id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+     *       "requested_at": null,
+     *       "resubmit_by": null,
+     *       "status": "submitted"
+     *     }
+     */
+    ApplicationRowOut: {
+      /** Age Days */
+      age_days: number;
+      /** Days Left */
+      days_left: number | null;
+      /** Decided At */
+      decided_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Opened At
+       * Format: date-time
+       */
+      opened_at: string;
+      /**
+       * Practitioner Id
+       * Format: uuid
+       */
+      practitioner_id: string;
+      /** Requested At */
+      requested_at: string | null;
+      /** Resubmit By */
+      resubmit_by: string | null;
+      status: components["schemas"]["ApplicationStatus"];
+    };
+    /**
      * ApplicationStatus
      * @description The participation application's states.
      * @enum {string}
@@ -709,7 +1566,7 @@ export interface components {
       opened_at: string | null;
       /**
        * Resubmit By
-       * @description While information is requested, the last day the state must have it
+       * @description The last day the state must have the information it asked for: while the request is open, or after the state withdrew the application because the request went unanswered
        */
       resubmit_by: string | null;
       /** Sql State Code */
@@ -828,6 +1685,98 @@ export interface components {
       request_id: string | null;
     };
     /**
+     * CertificationLookupOut
+     * @description What NCCPA last answered about the certification number the PA gave.
+     *
+     *     ``outcome`` is ``found``, ``no_match`` when NCCPA has no such PA, or ``failed`` when NCCPA
+     *     could not be asked. The status and dates are null unless it is ``found``, and NCCPA leaves
+     *     the dates out for some PAs. ``last_name_differs`` says NCCPA's last name for the PA is not
+     *     the one the PA gave, compared without regard to capitals or surrounding spaces.
+     */
+    CertificationLookupOut: {
+      /** Certified On */
+      certified_on: string | null;
+      /** Expires On */
+      expires_on: string | null;
+      /**
+       * Fetched At
+       * Format: date-time
+       */
+      fetched_at: string;
+      /** Last Name Differs */
+      last_name_differs: boolean;
+      outcome: components["schemas"]["LookupOutcome"];
+      status: components["schemas"]["CertificationStatus"] | null;
+    };
+    /**
+     * CertificationStatus
+     * @description A PA's certification status. NCCPA's OpenAPI document lists these values in the description of its 200 response; its schema says only ``string``.
+     * @enum {string}
+     */
+    CertificationStatus:
+      "Certified" | "Not Certified" | "Not Certified - Revoked";
+    /**
+     * CommissionStateSettingsIn
+     * @description A state's settings form as the Commission sees it, with what only the Commission sets.
+     */
+    CommissionStateSettingsIn: {
+      administrator: components["schemas"]["AdministratorIn"] | null;
+      /** Applications Emails */
+      applications_emails: string[];
+      /** Can Be Sql */
+      can_be_sql: boolean;
+      /** Can Be Sql Note */
+      can_be_sql_note: string | null;
+      /** Discipline Emails */
+      discipline_emails: string[];
+      jurisprudence_requirement: components["schemas"]["ProofRequirement"];
+      /** Member Effective On */
+      member_effective_on: string | null;
+      other_compliance_requirement: components["schemas"]["ProofRequirement"];
+      /** Practice Requirements Url */
+      practice_requirements_url: string | null;
+      prescriptive_authority_requirement: components["schemas"]["ProofRequirement"];
+      /** Privilege Fee Cents */
+      privilege_fee_cents: number | null;
+      /** Privileges Emails */
+      privileges_emails: string[];
+      supervision_agreement_requirement: components["schemas"]["ProofRequirement"];
+    };
+    /**
+     * CompactFeeIn
+     * @description The Commission's fee per privilege, from today.
+     */
+    CompactFeeIn: {
+      /**
+       * Amount Cents
+       * @description US cents
+       */
+      amount_cents: number;
+    };
+    /**
+     * CompactSettingsOut
+     * @description The Commission's fee per privilege in force today, and every state's standing, by name.
+     * @example {
+     *       "compact_fee_cents": 1000,
+     *       "states": [
+     *         {
+     *           "can_be_sql": true,
+     *           "code": "KS",
+     *           "is_live": true,
+     *           "is_member": true,
+     *           "member_effective_on": "2026-01-01",
+     *           "name": "Kansas"
+     *         }
+     *       ]
+     *     }
+     */
+    CompactSettingsOut: {
+      /** Compact Fee Cents */
+      compact_fee_cents: number;
+      /** States */
+      states: components["schemas"]["StateStatusOut"][];
+    };
+    /**
      * CurrentUser
      * @description The signed-in user's profile. ``user_id`` is their public ID, never the internal ``users.id``.
      * @example {
@@ -909,9 +1858,21 @@ export interface components {
       qualifying_license:
         components["schemas"]["QualifyingLicenseSummary"] | null;
     };
+    /** Data[ApplicationCaseOut] */
+    Data_ApplicationCaseOut_: {
+      data: components["schemas"]["ApplicationCaseOut"];
+    };
     /** Data[ApplicationOut] */
     Data_ApplicationOut_: {
       data: components["schemas"]["ApplicationOut"];
+    };
+    /** Data[ApplicationRowOut] */
+    Data_ApplicationRowOut_: {
+      data: components["schemas"]["ApplicationRowOut"];
+    };
+    /** Data[CompactSettingsOut] */
+    Data_CompactSettingsOut_: {
+      data: components["schemas"]["CompactSettingsOut"];
     };
     /** Data[CurrentUser] */
     Data_CurrentUser_: {
@@ -933,6 +1894,14 @@ export interface components {
     Data_DocumentUpload_: {
       data: components["schemas"]["DocumentUpload"];
     };
+    /** Data[LicenseDetailOut] */
+    Data_LicenseDetailOut_: {
+      data: components["schemas"]["LicenseDetailOut"];
+    };
+    /** Data[PractitionerRecordOut] */
+    Data_PractitionerRecordOut_: {
+      data: components["schemas"]["PractitionerRecordOut"];
+    };
     /** Data[PrivilegeHolder] */
     Data_PrivilegeHolder_: {
       data: components["schemas"]["PrivilegeHolder"];
@@ -940,6 +1909,18 @@ export interface components {
     /** Data[ProfileOut] */
     Data_ProfileOut_: {
       data: components["schemas"]["ProfileOut"];
+    };
+    /** Data[RecordedLicenseOut] */
+    Data_RecordedLicenseOut_: {
+      data: components["schemas"]["RecordedLicenseOut"];
+    };
+    /** Data[StaffOut] */
+    Data_StaffOut_: {
+      data: components["schemas"]["StaffOut"];
+    };
+    /** Data[StateSettingsOut] */
+    Data_StateSettingsOut_: {
+      data: components["schemas"]["StateSettingsOut"];
     };
     /** Data[StatusOut] */
     Data_StatusOut_: {
@@ -960,6 +1941,11 @@ export interface components {
       /** Data */
       data: components["schemas"]["DocumentOut"][];
     };
+    /** Data[list[MemberContactOut]] */
+    Data_list_MemberContactOut__: {
+      /** Data */
+      data: components["schemas"]["MemberContactOut"][];
+    };
     /** Data[list[StateOut]] */
     Data_list_StateOut__: {
       /** Data */
@@ -976,6 +1962,16 @@ export interface components {
       latest_migration: string | null;
       /** Reachable */
       reachable: boolean;
+    };
+    /**
+     * DenialReasonOut
+     * @description A reason a state may give for finding a PA not eligible.
+     */
+    DenialReasonOut: {
+      /** Code */
+      code: string;
+      /** Label */
+      label: string;
     };
     /**
      * DocumentDownload
@@ -1086,20 +2082,81 @@ export interface components {
       size_bytes: number;
     };
     /**
+     * EarlierDenialOut
+     * @description An earlier application from the same PA that this state found not eligible.
+     */
+    EarlierDenialOut: {
+      /**
+       * Decided At
+       * Format: date-time
+       */
+      decided_at: string;
+      /**
+       * Opened At
+       * Format: date-time
+       */
+      opened_at: string;
+      /**
+       * Practitioner Id
+       * Format: uuid
+       */
+      practitioner_id: string;
+    };
+    /**
+     * EligibilityDecisionCreate
+     * @description A state's decision on an application.
+     *
+     *     ``checked_license_and_requirements`` is the reviewer's statement that they checked the
+     *     license details and the requirements, and must be true. ``denial_reason_code`` is given
+     *     with ``not_eligible`` and only then. ``document_ids`` are files the reviewer uploaded for
+     *     this state as proof of what they checked.
+     * @example {
+     *       "background_check_completed_on": "2026-10-12",
+     *       "checked_license_and_requirements": true,
+     *       "decision": "eligible",
+     *       "document_ids": []
+     *     }
+     */
+    EligibilityDecisionCreate: {
+      /**
+       * Background Check Completed On
+       * Format: date
+       */
+      background_check_completed_on: string;
+      /**
+       * Checked License And Requirements
+       * @constant
+       */
+      checked_license_and_requirements: true;
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "eligible" | "not_eligible";
+      /** Denial Reason Code */
+      denial_reason_code?: string | null;
+      /** Document Ids */
+      document_ids?: string[];
+    };
+    /**
      * ErrorCode
      * @description The machine-readable ``code`` in every error response.
      * @enum {string}
      */
     ErrorCode:
       | "INVALID_TOKEN"
+      | "MFA_REQUIRED"
       | "USER_NOT_FOUND"
       | "USER_INACTIVE"
+      | "USER_EXISTS"
       | "FORBIDDEN"
       | "NOT_FOUND"
       | "DOCUMENT_NOT_CLEAN"
       | "APPLICATION_OPEN"
       | "ALREADY_ELIGIBLE"
       | "VERIFIED_BY_STATE"
+      | "LINKED_TO_ANOTHER_PA"
+      | "LICENSE_NOT_ON_RECORD"
       | "INVALID_TRANSITION"
       | "STATE_NOT_LIVE"
       | "ATTESTATIONS_OUT_OF_DATE"
@@ -1127,11 +2184,134 @@ export interface components {
       | "resubmitted"
       | "info_requested"
       | "withdrawn_by_pa"
-      | "withdrawn_by_deadline"
+      | "withdrawn_by_state"
+      | "withdrawn"
       | "eligible"
       | "denied"
       | "eligibility_withdrawn"
       | "superseded";
+    /**
+     * FsmbLicenseOut
+     * @description A license this state's board reported to FSMB for the PA, compared with the one the PA gave.
+     *
+     *     ``status`` and ``license_type`` are the board's own words. ``reported_on`` is the day the
+     *     board last reported the license.
+     */
+    FsmbLicenseOut: {
+      /** Expires On */
+      expires_on: string | null;
+      /** Expiry Matches */
+      expiry_matches: boolean;
+      /** Issued On */
+      issued_on: string | null;
+      /** License Number */
+      license_number: string | null;
+      /** License Type */
+      license_type: string | null;
+      /** Number Matches */
+      number_matches: boolean;
+      /** Reported On */
+      reported_on: string | null;
+      /** Status */
+      status: string | null;
+    };
+    /**
+     * FsmbLookupOut
+     * @description What FSMB last answered about the PA.
+     *
+     *     ``outcome`` is ``found``; ``no_match`` when FSMB has no such person; ``several_matches``
+     *     when its search found more than one person, so none was taken; ``no_report`` when FSMB
+     *     has no report to give on the PA; or ``failed`` when FSMB could not be asked. ``as_of`` is
+     *     when FSMB made the report. ``licenses`` holds only the licenses issued by this state, and
+     *     is empty unless the outcome is ``found``.
+     */
+    FsmbLookupOut: {
+      /** As Of */
+      as_of: string | null;
+      /**
+       * Fetched At
+       * Format: date-time
+       */
+      fetched_at: string;
+      /** Licenses */
+      licenses: components["schemas"]["FsmbLicenseOut"][];
+      outcome: components["schemas"]["LookupOutcome"];
+    };
+    /**
+     * Grants
+     * @description The grants that replace the user's current ones in this state (or under ``*``).
+     * @example {
+     *       "email": "jo.smith@ks.example.gov",
+     *       "grants": [
+     *         "read_private"
+     *       ]
+     *     }
+     */
+    Grants: {
+      /** Email */
+      email: string;
+      /** Grants */
+      grants: components["schemas"]["Permission"][];
+    };
+    /**
+     * InformationRequestCreate
+     * @description What the state asks the PA to send or explain. The PA reads it on their application.
+     * @example {
+     *       "note": "Please send your transcript."
+     *     }
+     */
+    InformationRequestCreate: {
+      /** Note */
+      note: string;
+    };
+    /**
+     * InformationRequestOut
+     * @description A request the state made, and the PA's reply with the files sent with it. ``replied_at`` is null until the PA resubmits.
+     */
+    InformationRequestOut: {
+      /** Documents */
+      documents: components["schemas"]["DocumentOut"][];
+      /** Note */
+      note: string | null;
+      /** Replied At */
+      replied_at: string | null;
+      /** Reply */
+      reply: string | null;
+      /**
+       * Requested At
+       * Format: date-time
+       */
+      requested_at: string;
+    };
+    /**
+     * LicenseChange
+     * @description The kind of change one history row records, so code that reacts can tell a renewal from a deactivation.
+     * @enum {string}
+     */
+    LicenseChange: "renewal" | "deactivation" | "reinstatement" | "other";
+    /**
+     * LicenseComparisonOut
+     * @description The license the PA gave beside the state's record of it and FSMB's.
+     *
+     *     ``on_record`` is null when the state has no license with that number.
+     *     ``on_record_belongs_to_another_pa`` is true when the state's license with that number is
+     *     already linked to a different PA. Such a license matches on neither the number nor the date.
+     *     ``fsmb`` is null until FSMB has been asked, which happens shortly after the PA submits.
+     */
+    LicenseComparisonOut: {
+      /** Claimed Expires On */
+      claimed_expires_on: string | null;
+      /** Claimed Number */
+      claimed_number: string | null;
+      /** Expiry Matches */
+      expiry_matches: boolean;
+      fsmb: components["schemas"]["FsmbLookupOut"] | null;
+      /** Number Matches */
+      number_matches: boolean;
+      on_record: components["schemas"]["LicenseOnRecordOut"] | null;
+      /** On Record Belongs To Another Pa */
+      on_record_belongs_to_another_pa: boolean;
+    };
     /**
      * LicenseComputedStatus
      * @description The statuses ``QualifyingLicenseStatus`` reports: the state's reported statuses, plus ``encumbered``.
@@ -1145,6 +2325,179 @@ export interface components {
       | "terminated"
       | "encumbered";
     /**
+     * LicenseDetailOut
+     * @description A qualifying license with its history, newest first.
+     * @example {
+     *       "expires_on": "2027-12-31",
+     *       "history": [
+     *         {
+     *           "changed_at": "2026-12-01T15:00:00Z",
+     *           "changed_fields": [
+     *             "expires_on"
+     *           ],
+     *           "changes": [
+     *             "renewal"
+     *           ]
+     *         }
+     *       ],
+     *       "id": "0b9a3f4e-2d1c-4e8b-9a7f-6c5d4e3b2a10",
+     *       "is_unrestricted": true,
+     *       "issued_on": "2024-01-01",
+     *       "license_number": "PA-000123",
+     *       "practitioner_id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+     *       "source": "manual",
+     *       "state_code": "KS",
+     *       "state_reported_status": "active",
+     *       "status": "active",
+     *       "status_effective_on": "2024-01-01",
+     *       "verified_at": null
+     *     }
+     */
+    LicenseDetailOut: {
+      /** Expires On */
+      expires_on: string | null;
+      /** History */
+      history: components["schemas"]["LicenseHistoryEntry"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Unrestricted */
+      is_unrestricted: boolean;
+      /** Issued On */
+      issued_on: string | null;
+      /** License Number */
+      license_number: string;
+      /** Practitioner Id */
+      practitioner_id: string | null;
+      source: components["schemas"]["LicenseSource"];
+      /** State Code */
+      state_code: string;
+      state_reported_status: components["schemas"]["LicenseStatus"];
+      status: components["schemas"]["LicenseComputedStatus"];
+      /**
+       * Status Effective On
+       * Format: date
+       */
+      status_effective_on: string;
+      /** Verified At */
+      verified_at: string | null;
+    };
+    /**
+     * LicenseHistoryEntry
+     * @description One change to a license: when, what kind, and which fields changed.
+     */
+    LicenseHistoryEntry: {
+      /**
+       * Changed At
+       * Format: date-time
+       */
+      changed_at: string;
+      /** Changed Fields */
+      changed_fields: string[];
+      /** Changes */
+      changes: components["schemas"]["LicenseChange"][];
+    };
+    /**
+     * LicenseIn
+     * @description A license as the state reports it, and optionally who it belongs to.
+     * @example {
+     *       "expires_on": "2027-12-31",
+     *       "is_unrestricted": true,
+     *       "issued_on": "2024-01-01",
+     *       "license_number": "PA-000123",
+     *       "match": {
+     *         "npi": "1234567890"
+     *       },
+     *       "state_reported_status": "active",
+     *       "status_effective_on": "2024-01-01"
+     *     }
+     */
+    LicenseIn: {
+      /** Expires On */
+      expires_on: string | null;
+      /** Is Unrestricted */
+      is_unrestricted: boolean;
+      /** Issued On */
+      issued_on: string | null;
+      /** License Number */
+      license_number: string;
+      match?: components["schemas"]["MatchKeysIn"] | null;
+      state_reported_status: components["schemas"]["LicenseStatus"];
+      /**
+       * Status Effective On
+       * Format: date
+       */
+      status_effective_on: string;
+    };
+    /**
+     * LicenseOnRecordOut
+     * @description The state's own record of a license. ``as_of`` is when the record was last written.
+     */
+    LicenseOnRecordOut: {
+      /**
+       * As Of
+       * Format: date-time
+       */
+      as_of: string;
+      /** Expires On */
+      expires_on: string | null;
+      /** Is Unrestricted */
+      is_unrestricted: boolean;
+      /** Issued On */
+      issued_on: string | null;
+      /** License Number */
+      license_number: string;
+      source: components["schemas"]["LicenseSource"];
+      status: components["schemas"]["LicenseComputedStatus"];
+    };
+    /**
+     * LicenseOut
+     * @description A qualifying license. ``status`` is whether it is in effect today, worked out from its dates and the state's status.
+     */
+    LicenseOut: {
+      /** Expires On */
+      expires_on: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Unrestricted */
+      is_unrestricted: boolean;
+      /** Issued On */
+      issued_on: string | null;
+      /** License Number */
+      license_number: string;
+      /** Practitioner Id */
+      practitioner_id: string | null;
+      source: components["schemas"]["LicenseSource"];
+      /** State Code */
+      state_code: string;
+      state_reported_status: components["schemas"]["LicenseStatus"];
+      status: components["schemas"]["LicenseComputedStatus"];
+      /**
+       * Status Effective On
+       * Format: date
+       */
+      status_effective_on: string;
+      /** Verified At */
+      verified_at: string | null;
+    };
+    /**
+     * LicenseSource
+     * @description How a qualifying license reached the system (``source``): entered by hand, uploaded, sent through the API, or reported by FSMB.
+     * @enum {string}
+     */
+    LicenseSource: "manual" | "upload" | "api" | "fsmb";
+    /**
+     * LicenseStatus
+     * @description The status the issuing state reports. Reinstatement returns a license to ``active``.
+     * @enum {string}
+     */
+    LicenseStatus: "active" | "expired" | "lapsed" | "inactive" | "terminated";
+    /**
      * LivenessResponse
      * @description The liveness response: ``status`` is always ``ok``.
      * @example {
@@ -1154,6 +2507,98 @@ export interface components {
     LivenessResponse: {
       /** Status */
       status: string;
+    };
+    /**
+     * LookupOutcome
+     * @description How a lookup ended (``outcome``).
+     * @enum {string}
+     */
+    LookupOutcome:
+      "found" | "no_match" | "several_matches" | "no_report" | "failed";
+    /**
+     * MatchKeysIn
+     * @description Who the license belongs to: the NPI, or all four of the legal name, birth date, and SSN's last four digits.
+     */
+    MatchKeysIn: {
+      /** Date Of Birth */
+      date_of_birth?: string | null;
+      /** First Name */
+      first_name?: string | null;
+      /** Last Name */
+      last_name?: string | null;
+      /** Npi */
+      npi?: string | null;
+      /** Ssn Last4 */
+      ssn_last4?: string | null;
+    };
+    /**
+     * MemberContactOut
+     * @description One member state in the contacts directory; ``contact`` is None until the state adds one.
+     * @example {
+     *       "contact": {
+     *         "email": "licensing@ks.example",
+     *         "name": "Kai Kansas",
+     *         "phone": "555-0100"
+     *       },
+     *       "state_code": "KS",
+     *       "state_name": "Kansas"
+     *     }
+     */
+    MemberContactOut: {
+      contact: components["schemas"]["AdministratorOut"] | null;
+      /** State Code */
+      state_code: string;
+      /** State Name */
+      state_name: string;
+    };
+    /**
+     * NewCommissionStaff
+     * @description A Commission staff member (``compact_admin``) to create. The only grant is ``read_ssn``.
+     * @example {
+     *       "email": "sam.lee@example.org",
+     *       "family_name": "Lee",
+     *       "given_name": "Sam",
+     *       "grants": []
+     *     }
+     */
+    NewCommissionStaff: {
+      /** Email */
+      email: string;
+      /** Family Name */
+      family_name: string;
+      /** Given Name */
+      given_name: string;
+      /** Grants */
+      grants?: components["schemas"]["Permission"][];
+    };
+    /**
+     * NewStateStaff
+     * @description A state staff member to create. ``grants`` are what they may do in the state.
+     * @example {
+     *       "email": "jo.smith@ks.example.gov",
+     *       "family_name": "Smith",
+     *       "given_name": "Jo",
+     *       "grants": [
+     *         "write",
+     *         "read_private"
+     *       ],
+     *       "role": "state_staff"
+     *     }
+     */
+    NewStateStaff: {
+      /** Email */
+      email: string;
+      /** Family Name */
+      family_name: string;
+      /** Given Name */
+      given_name: string;
+      /** Grants */
+      grants?: components["schemas"]["Permission"][];
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "state_staff" | "state_admin";
     };
     /**
      * OtherName
@@ -1186,6 +2631,12 @@ export interface components {
       /** Total */
       total: number;
     };
+    /** Paged[ApplicationRowOut] */
+    Paged_ApplicationRowOut_: {
+      /** Data */
+      data: components["schemas"]["ApplicationRowOut"][];
+      page: components["schemas"]["Page"];
+    };
     /** Paged[AuditEntryOut] */
     Paged_AuditEntryOut_: {
       /** Data */
@@ -1212,6 +2663,109 @@ export interface components {
       | "read_ssn"
       | "write"
       | "admin";
+    /**
+     * PersonalInformationOut
+     * @description What the PA entered about themselves. Reading it needs the ``read_private`` permission.
+     */
+    PersonalInformationOut: {
+      /** Correspondence Email */
+      correspondence_email: string | null;
+      /** Date Of Birth */
+      date_of_birth: string | null;
+      /** Legal Name */
+      legal_name: string;
+      /** Nccpa Certification Number */
+      nccpa_certification_number: string | null;
+      /** Other Names */
+      other_names: string[];
+      /** Pa Program Graduation Year */
+      pa_program_graduation_year: number | null;
+      /** Pa Program Name */
+      pa_program_name: string | null;
+      /** Residence City */
+      residence_city: string | null;
+      /** Residence Line1 */
+      residence_line1: string | null;
+      /** Residence Line2 */
+      residence_line2: string | null;
+      /** Residence Postal Code */
+      residence_postal_code: string | null;
+      /** Residence Region */
+      residence_region: string | null;
+    };
+    /**
+     * PractitionerRecordOut
+     * @description A PA's record as a state's staff see it.
+     *
+     *     ``state_of_qualifying_license`` is null until a state finds the PA eligible.
+     *     ``application`` is null for a PA who has sent no application. ``history`` is newest first.
+     * @example {
+     *       "application": {
+     *         "background_check_completed_on": "2026-10-19",
+     *         "decided_at": "2026-10-20T16:00:00Z",
+     *         "decided_by": "Taylor Sample",
+     *         "documents": [],
+     *         "id": "3d7e2a91-6b0c-4f58-a2e4-9c1b8f0d5e36",
+     *         "license_expires_on": "2027-06-30",
+     *         "license_number": "PA-000123",
+     *         "opened_at": "2026-10-14T15:04:05Z",
+     *         "state_code": "KS",
+     *         "statements": [
+     *           {
+     *             "accepted_at": "2026-10-14T15:04:05Z",
+     *             "code": "truthfulness",
+     *             "text": "I attest that the information in this application is true and accurate."
+     *           }
+     *         ],
+     *         "status": "eligible",
+     *         "sworn_at": "2026-10-14T15:04:05Z",
+     *         "sworn_name": "Jordan Alex Sample"
+     *       },
+     *       "history": [
+     *         {
+     *           "at": "2026-10-20T16:00:00Z",
+     *           "by": "Taylor Sample",
+     *           "what": "decided_eligible"
+     *         },
+     *         {
+     *           "at": "2026-10-14T15:04:05Z",
+     *           "by": "Jordan Sample",
+     *           "what": "application_submitted"
+     *         }
+     *       ],
+     *       "id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+     *       "name": "Jordan Sample",
+     *       "personal": {
+     *         "correspondence_email": "jordan@sample-pa.example",
+     *         "date_of_birth": "1988-03-14",
+     *         "legal_name": "Jordan Alex Sample",
+     *         "nccpa_certification_number": "1234567",
+     *         "other_names": [],
+     *         "pa_program_graduation_year": 2015,
+     *         "pa_program_name": "Sample University PA program",
+     *         "residence_city": "Sample City",
+     *         "residence_line1": "100 Sample Street",
+     *         "residence_postal_code": "66002",
+     *         "residence_region": "KS"
+     *       },
+     *       "state_of_qualifying_license": "KS"
+     *     }
+     */
+    PractitionerRecordOut: {
+      application: components["schemas"]["RecordApplicationOut"] | null;
+      /** History */
+      history: components["schemas"]["RecordEventOut"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      personal: components["schemas"]["PersonalInformationOut"];
+      /** State Of Qualifying License */
+      state_of_qualifying_license: string | null;
+    };
     /**
      * PrivilegeComputedStatus
      * @description What a privilege's holder and the public see, in order of precedence.
@@ -1424,6 +2978,12 @@ export interface components {
       residence?: components["schemas"]["Residence"] | null;
     };
     /**
+     * ProofRequirement
+     * @description What a remote state requires for one proof before it issues a privilege (Rule 3 §3.4(c)(3)-(6)).
+     * @enum {string}
+     */
+    ProofRequirement: "none" | "attestation" | "proof_upload";
+    /**
      * PublicPrivilege
      * @description A privilege as the public sees it: no reason for its status, and nothing about discipline.
      *
@@ -1490,6 +3050,108 @@ export interface components {
       db: boolean;
     };
     /**
+     * RecordApplicationOut
+     * @description The application a PA sent most recently, and the decision on it.
+     *
+     *     The decision fields are null until the state decides. ``license_number`` and
+     *     ``license_expires_on`` are the license the state linked to the PA when it found them
+     *     eligible, and ``denial_reason`` the reason it gave for finding them not eligible.
+     *     ``documents`` are the files the state attached to its decision, which only that state sees.
+     */
+    RecordApplicationOut: {
+      /** Background Check Completed On */
+      background_check_completed_on: string | null;
+      /** Decided At */
+      decided_at: string | null;
+      /** Decided By */
+      decided_by: string | null;
+      /** Denial Reason */
+      denial_reason: string | null;
+      /** Documents */
+      documents: components["schemas"]["DocumentOut"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** License Expires On */
+      license_expires_on: string | null;
+      /** License Number */
+      license_number: string | null;
+      /**
+       * Opened At
+       * Format: date-time
+       */
+      opened_at: string;
+      /** State Code */
+      state_code: string;
+      /** Statements */
+      statements: components["schemas"]["AcceptedStatementOut"][];
+      status: components["schemas"]["ApplicationStatus"];
+      /** Sworn At */
+      sworn_at: string | null;
+      /** Sworn Name */
+      sworn_name: string | null;
+    };
+    /**
+     * RecordEventKind
+     * @description What one row of a PA's history says happened.
+     * @enum {string}
+     */
+    RecordEventKind:
+      | "application_submitted"
+      | "information_requested"
+      | "application_resubmitted"
+      | "requirements_and_license_checked"
+      | "background_check_recorded"
+      | "decided_eligible"
+      | "decided_not_eligible"
+      | "application_withdrawn"
+      | "eligibility_withdrawn"
+      | "email_sent";
+    /**
+     * RecordEventOut
+     * @description One row of a PA's history: when, what happened, and the name of who did it.
+     */
+    RecordEventOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** By */
+      by: string;
+      what: components["schemas"]["RecordEventKind"];
+    };
+    /**
+     * RecordedLicenseOut
+     * @description The license after a write, and what the write did.
+     * @example {
+     *       "created": true,
+     *       "license": {
+     *         "expires_on": "2027-12-31",
+     *         "id": "0b9a3f4e-2d1c-4e8b-9a7f-6c5d4e3b2a10",
+     *         "is_unrestricted": true,
+     *         "issued_on": "2024-01-01",
+     *         "license_number": "PA-000123",
+     *         "practitioner_id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+     *         "source": "manual",
+     *         "state_code": "KS",
+     *         "state_reported_status": "active",
+     *         "status": "active",
+     *         "status_effective_on": "2024-01-01"
+     *       },
+     *       "linked_by_this_write": true
+     *     }
+     */
+    RecordedLicenseOut: {
+      /** Created */
+      created: boolean;
+      license: components["schemas"]["LicenseOut"];
+      /** Linked By This Write */
+      linked_by_this_write: boolean;
+    };
+    /**
      * Residence
      * @description The PA's primary residence, where legal papers can be served by mail (Rule 3 §3.4(a)(3)).
      */
@@ -1514,13 +3176,57 @@ export interface components {
      */
     ScanStatus: "pending" | "clean" | "infected" | "error";
     /**
+     * StaffOut
+     * @description A staff account. ``grants`` are those held in the route's state, or under ``*``.
+     * @example {
+     *       "email": "jo.smith@ks.example.gov",
+     *       "family_name": "Smith",
+     *       "given_name": "Jo",
+     *       "grants": [
+     *         "read_private",
+     *         "write"
+     *       ],
+     *       "is_active": true,
+     *       "role": "state_staff",
+     *       "state_code": "KS"
+     *     }
+     */
+    StaffOut: {
+      /** Email */
+      email: string;
+      /** Family Name */
+      family_name: string | null;
+      /** Given Name */
+      given_name: string | null;
+      /** Grants */
+      grants: string[];
+      /** Is Active */
+      is_active: boolean;
+      /** Role */
+      role: string;
+      /** State Code */
+      state_code: string | null;
+    };
+    /**
+     * StaffRef
+     * @description The staff member to act on. Emails go in the body, so they stay out of URLs and logs.
+     * @example {
+     *       "email": "jo.smith@ks.example.gov"
+     *     }
+     */
+    StaffRef: {
+      /** Email */
+      email: string;
+    };
+    /**
      * StateOut
      * @description A state, and whether it takes applications: only a live member does.
      * @example {
      *       "code": "KS",
      *       "is_live": true,
      *       "is_member": true,
-     *       "name": "Kansas"
+     *       "name": "Kansas",
+     *       "practice_requirements_url": "https://ks.example/pa-practice"
      *     }
      */
     StateOut: {
@@ -1532,6 +3238,8 @@ export interface components {
       is_member: boolean;
       /** Name */
       name: string;
+      /** Practice Requirements Url */
+      practice_requirements_url: string | null;
     };
     /**
      * StateRef
@@ -1544,6 +3252,111 @@ export interface components {
     StateRef: {
       /** Code */
       code: string;
+      /** Name */
+      name: string;
+    };
+    /**
+     * StateSettingsIn
+     * @description Everything on a state's settings form. Every field is required, so a form sent with a field
+     *     missing is rejected rather than taken to clear it. Saving replaces each email list with the one
+     *     given, and a null ``administrator`` removes the contact; a null ``privilege_fee_cents`` leaves
+     *     the fee as it is, as when the Commission adds a member before the state has set one.
+     */
+    StateSettingsIn: {
+      administrator: components["schemas"]["AdministratorIn"] | null;
+      /** Applications Emails */
+      applications_emails: string[];
+      /** Discipline Emails */
+      discipline_emails: string[];
+      jurisprudence_requirement: components["schemas"]["ProofRequirement"];
+      other_compliance_requirement: components["schemas"]["ProofRequirement"];
+      /** Practice Requirements Url */
+      practice_requirements_url: string | null;
+      prescriptive_authority_requirement: components["schemas"]["ProofRequirement"];
+      /** Privilege Fee Cents */
+      privilege_fee_cents: number | null;
+      /** Privileges Emails */
+      privileges_emails: string[];
+      supervision_agreement_requirement: components["schemas"]["ProofRequirement"];
+    };
+    /**
+     * StateSettingsOut
+     * @description A state's settings, with the privilege fee in force today (None until one is set).
+     * @example {
+     *       "administrator": {
+     *         "email": "licensing@ks.example",
+     *         "name": "Kai Kansas",
+     *         "phone": "555-0100"
+     *       },
+     *       "applications_emails": [
+     *         "licensing@ks.example"
+     *       ],
+     *       "discipline_emails": [
+     *         "enforcement@ks.example"
+     *       ],
+     *       "jurisprudence_requirement": "attestation",
+     *       "other_compliance_requirement": "none",
+     *       "practice_requirements_url": "https://ks.example/pa-practice",
+     *       "prescriptive_authority_requirement": "none",
+     *       "privilege_fee_cents": 10000,
+     *       "privileges_emails": [
+     *         "privileges@ks.example"
+     *       ],
+     *       "status": {
+     *         "can_be_sql": true,
+     *         "code": "KS",
+     *         "is_live": true,
+     *         "is_member": true,
+     *         "member_effective_on": "2026-01-01",
+     *         "name": "Kansas"
+     *       },
+     *       "supervision_agreement_requirement": "none"
+     *     }
+     */
+    StateSettingsOut: {
+      administrator: components["schemas"]["AdministratorOut"] | null;
+      /** Applications Emails */
+      applications_emails: string[];
+      /** Discipline Emails */
+      discipline_emails: string[];
+      jurisprudence_requirement: components["schemas"]["ProofRequirement"];
+      other_compliance_requirement: components["schemas"]["ProofRequirement"];
+      /** Practice Requirements Url */
+      practice_requirements_url: string | null;
+      prescriptive_authority_requirement: components["schemas"]["ProofRequirement"];
+      /** Privilege Fee Cents */
+      privilege_fee_cents: number | null;
+      /** Privileges Emails */
+      privileges_emails: string[];
+      status: components["schemas"]["StateStatusOut"];
+      supervision_agreement_requirement: components["schemas"]["ProofRequirement"];
+    };
+    /**
+     * StateStatusOut
+     * @description A state's standing in the compact, which only the Commission changes.
+     * @example {
+     *       "can_be_sql": true,
+     *       "can_be_sql_note": null,
+     *       "code": "KS",
+     *       "is_live": true,
+     *       "is_member": true,
+     *       "member_effective_on": "2026-01-01",
+     *       "name": "Kansas"
+     *     }
+     */
+    StateStatusOut: {
+      /** Can Be Sql */
+      can_be_sql: boolean;
+      /** Can Be Sql Note */
+      can_be_sql_note: string | null;
+      /** Code */
+      code: string;
+      /** Is Live */
+      is_live: boolean;
+      /** Is Member */
+      is_member: boolean;
+      /** Member Effective On */
+      member_effective_on: string | null;
       /** Name */
       name: string;
     };
@@ -1636,6 +3449,138 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  Create_a_Commission_staff_member_api_admin_staff_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewCommissionStaff"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Deactivate_a_Commission_staff_member_api_admin_staff_deactivate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Change_a_Commission_staff_member_s_grants_api_admin_staff_permissions_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Grants"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Resend_a_Commission_staff_member_s_invitation_api_admin_staff_resend_invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   Get_the_system_status_api_admin_status_get: {
     parameters: {
       query?: never;
@@ -1758,6 +3703,455 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Data_DocumentDownload_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Save_the_compact_fee_api_commission_fee_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompactFeeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_CompactSettingsOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  List_member_state_contacts_for_the_Commission_api_commission_member_contacts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_list_MemberContactOut__"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Get_the_compact_settings_api_commission_settings_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_CompactSettingsOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Get_any_state_settings_api_commission_states__state_code__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StateSettingsOut_"];
+        };
+      };
+      /** @description No such state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Save_any_state_settings_api_commission_states__state_code__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommissionStateSettingsIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StateSettingsOut_"];
+        };
+      };
+      /** @description No such state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A change the state's standing does not allow */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Make_a_state_live_api_commission_states__state_code__go_live_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StateSettingsOut_"];
+        };
+      };
+      /** @description No such state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A change the state's standing does not allow */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Create_any_state_s_staff_member_api_commission_states__state_code__staff_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewStateStaff"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Deactivate_any_state_s_staff_member_api_commission_states__state_code__staff_deactivate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Change_any_state_s_staff_member_s_grants_api_commission_states__state_code__staff_permissions_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Grants"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Resend_any_state_s_staff_member_s_invitation_api_commission_states__state_code__staff_resend_invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Reset_any_state_s_staff_member_s_authenticator_api_commission_states__state_code__staff_reset_mfa_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Reset_any_user_s_authenticator_api_commission_users_reset_mfa_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
         };
       };
       /** @description Unprocessable Content */
@@ -2467,6 +4861,224 @@ export interface operations {
       };
     };
   };
+  List_a_state_s_applications_to_review_api_states__state_code__applications_get: {
+    parameters: {
+      query?: {
+        page?: number;
+        page_size?: number;
+        sort?: string | null;
+      };
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Paged_ApplicationRowOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  List_a_state_s_decided_applications_api_states__state_code__applications_decided_get: {
+    parameters: {
+      query?: {
+        page?: number;
+        page_size?: number;
+        sort?: string | null;
+      };
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Paged_ApplicationRowOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Get_one_of_a_state_s_applications_api_states__state_code__applications__application_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+        /** @description The application's ID */
+        application_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_ApplicationCaseOut_"];
+        };
+      };
+      /** @description No such application in this state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Record_whether_a_PA_is_eligible_api_states__state_code__applications__application_id__decision_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+        /** @description The application's ID */
+        application_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EligibilityDecisionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_ApplicationRowOut_"];
+        };
+      };
+      /** @description No such application in this state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description `INVALID_TRANSITION`, `LICENSE_NOT_ON_RECORD`, `LINKED_TO_ANOTHER_PA`, or `DOCUMENT_NOT_CLEAN` */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Ask_a_PA_for_more_information_api_states__state_code__applications__application_id__information_requests_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+        /** @description The application's ID */
+        application_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InformationRequestCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_ApplicationRowOut_"];
+        };
+      };
+      /** @description No such application in this state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   Upload_a_state_s_document_api_states__state_code__documents_post: {
     parameters: {
       query?: never;
@@ -2558,6 +5170,425 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Data_DocumentDownload_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  List_member_state_contacts_api_states__state_code__member_contacts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_list_MemberContactOut__"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Get_a_PA_s_record_api_states__state_code__practitioners__practitioner_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+        /** @description The PA's ID */
+        practitioner_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_PractitionerRecordOut_"];
+        };
+      };
+      /** @description No such PA with a record in this state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Record_a_state_s_qualifying_license_api_states__state_code__qualifying_licenses_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LicenseIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_RecordedLicenseOut_"];
+        };
+      };
+      /** @description No such member state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The license is linked to another PA */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Get_a_state_s_qualifying_license_api_states__state_code__qualifying_licenses__license_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+        license_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_LicenseDetailOut_"];
+        };
+      };
+      /** @description No such license in this state */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Get_state_settings_api_states__state_code__settings_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StateSettingsOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Save_state_settings_api_states__state_code__settings_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StateSettingsIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StateSettingsOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Create_a_state_s_staff_member_api_states__state_code__staff_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewStateStaff"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Deactivate_a_state_s_staff_member_api_states__state_code__staff_deactivate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Change_a_state_s_staff_member_s_grants_api_states__state_code__staff_permissions_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Grants"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Resend_a_state_s_staff_member_s_invitation_api_states__state_code__staff_resend_invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  Reset_a_state_s_staff_member_s_authenticator_api_states__state_code__staff_reset_mfa_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Two-letter state code */
+        state_code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffRef"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Data_StaffOut_"];
         };
       };
       /** @description Unprocessable Content */

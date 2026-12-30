@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test as playwrightTest } from "@playwright/test";
 
@@ -52,25 +54,154 @@ export const test = playwrightTest.extend<{ expectAccessible: (page: Page) => Pr
 
 export { expect };
 
-/** The password every login in the local Cognito mock uses (engineering/docs/demo.md). */
+/** The password every user in the local Cognito shares (engineering/mocks/cognito/README.md). */
 const LOCAL_PASSWORD = "Local-Passw0rd!";
 
-/** A user with the admin role, from engineering/mocks/cognito/db/local_licensing.json and engineering/api/seed/users.sql. */
-export const ADMIN_USER = {
+/**
+ * A local user, and where they sign in: PAs at `/pa/login` on the PA user pool, staff at
+ * `/login` on the staff pool.
+ */
+export interface LocalUser {
+  email: string;
+  password: string;
+  entry: "pa" | "staff";
+}
+
+export const SIGN_IN_PATHS = { pa: "/pa/login", staff: "/login" } as const;
+
+/** A user with the admin role, from engineering/mocks/cognito/users.json and engineering/api/seed/users.sql. */
+export const ADMIN_USER: LocalUser = {
   email: "alex.admin@example.org",
   password: LOCAL_PASSWORD,
+  entry: "staff",
+};
+
+/**
+ * A second admin, for a test that runs alongside one signing in as ADMIN_USER
+ * and types the code itself: Cognito accepts each code only once.
+ */
+export const SECOND_ADMIN_USER: LocalUser = {
+  email: "blair.admin@example.org",
+  password: LOCAL_PASSWORD,
+  entry: "staff",
 };
 
 /** A practitioner from `just seed demo`, signed in as `<first name>.<surname>@demo.example`. */
-export function demoPa(name: string) {
-  return { email: `${name}@demo.example`, password: LOCAL_PASSWORD };
+export function demoPa(name: string): LocalUser {
+  return { email: `${name}@demo.example`, password: LOCAL_PASSWORD, entry: "pa" };
 }
 
-/** Signs in through the sign-in page and waits to leave it. */
-export async function signIn(page: Page, user: { email: string; password: string }) {
-  await page.goto("/login");
+/** A state staff member from `just seed demo`, signed in as `<state>.<role>@demo.example`. */
+export function demoStaff(name: string): LocalUser {
+  return { email: `${name}@demo.example`, password: LOCAL_PASSWORD, entry: "staff" };
+}
+
+/**
+ * Runs the local Cognito's `totp.py` and returns what it prints. The local
+ * Cognito holds each user's authenticator key, and `totp.py` is the one place
+ * codes are computed (engineering/mocks/cognito/README.md).
+ */
+function runLocalCognitoTotpScript(...args: string[]): string {
+  const command = ["compose", "-p", "pa-compact", "exec", "-T", "cognito"];
+  const script = ["python3", "/opt/local-cognito/totp.py", ...args];
+  return execFileSync("docker", [...command, ...script], { encoding: "utf8" }).trim();
+}
+
+/** The code a local user's authenticator app shows now. */
+export function authenticatorCode(email: string): string {
+  return runLocalCognitoTotpScript(email);
+}
+
+/** The code an authenticator app shows now for a setup key, such as the one the sign-in page shows. */
+export function authenticatorCodeForKey(setupKey: string): string {
+  return runLocalCognitoTotpScript("--key", setupKey);
+}
+
+/** A code is valid for one 30-second window. */
+const CODE_WINDOW_MS = 30_000;
+
+/** Waited past the start of the next window, so it has begun on the local Cognito's clock too. */
+const NEXT_WINDOW_MARGIN_MS = 1_000;
+
+/** Extra time a test is given to sign in again: the wait for the next window, and the sign-in itself. */
+const SIGN_IN_AGAIN_ALLOWANCE_MS = CODE_WINDOW_MS + 5_000;
+
+/** Enters the email, password, and current code on the user's sign-in page, and waits to leave it or see an error. */
+async function attemptSignIn(page: Page, user: LocalUser) {
+  const signInPath = SIGN_IN_PATHS[user.entry];
+  await page.goto(signInPath);
   await page.getByLabel("Email address").fill(user.email);
   await page.getByLabel("Password").fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL((url) => url.pathname !== "/login");
+  await page.getByLabel("6-digit code").fill(authenticatorCode(user.email));
+  await page.getByRole("button", { name: "Continue" }).click();
+  // Whichever comes first; the other wait is abandoned, and its timeout is not an error.
+  const signedIn = page
+    .waitForURL((url) => url.pathname !== signInPath)
+    .then(() => true)
+    .catch(() => false);
+  const refused = page
+    // A code is refused as incorrect, or as expired when another test has just used it.
+    .locator("#totp-code-error")
+    .waitFor()
+    .then(() => false)
+    .catch(() => false);
+  return Promise.race([signedIn, refused]);
+}
+
+/**
+ * Signs in through the user's sign-in page, answering the code it asks for, and
+ * waits to leave it. Cognito accepts each code only once, so when another test has
+ * just signed in as the same user in the same 30-second window, the code is
+ * refused: the test is given longer, waits for the next window, and signs in
+ * again.
+ */
+export async function signIn(page: Page, user: LocalUser) {
+  if (await attemptSignIn(page, user)) return;
+  test.info().setTimeout(test.info().timeout + SIGN_IN_AGAIN_ALLOWANCE_MS);
+  await page.waitForTimeout(CODE_WINDOW_MS - (Date.now() % CODE_WINDOW_MS) + NEXT_WINDOW_MARGIN_MS);
+  expect(await attemptSignIn(page, user), `signed in as ${user.email} with the next code`).toBe(true);
+}
+
+/** Where the local Cognito keeps the email it would have sent (engineering/mocks/cognito/README.md). */
+const LOCAL_COGNITO_EMAIL_URL = `${process.env.LOCAL_COGNITO_URL ?? "http://localhost:9229"}/_aws/ses`;
+
+/** A new PA's email address, different on every run, so the account does not exist yet. */
+export function newPaEmail(): string {
+  return `new.pa.${crypto.randomUUID()}@example.com`;
+}
+
+async function emailsTo(address: string): Promise<{ Body: { text_part: string } }[]> {
+  const response = await fetch(LOCAL_COGNITO_EMAIL_URL);
+  const { messages } = (await response.json()) as {
+    messages: { Destination: { ToAddresses: string[] }; Body: { text_part: string } }[];
+  };
+  return messages.filter((message) => message.Destination.ToAddresses.includes(address));
+}
+
+export async function emailCount(address: string): Promise<number> {
+  return (await emailsTo(address)).length;
+}
+
+/**
+ * The 6-digit code in the newest email the local Cognito sent to an address,
+ * once there are more than `sentBefore` of them.
+ */
+export async function latestEmailedCode(address: string, sentBefore = 0): Promise<string> {
+  let emails = await emailsTo(address);
+  for (let attempt = 0; emails.length <= sentBefore && attempt < 20; attempt += 1) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250);
+    });
+    emails = await emailsTo(address);
+  }
+  const code = emails.at(-1)?.Body.text_part.match(/\b\d{6}\b/)?.[0];
+  expect(code, `an emailed code for ${address}`).toBeTruthy();
+  return code as string;
+}
+
+/** The current authenticator code for the key shown on the sign-in code setup page. */
+export async function authenticatorCodeOnSetupPage(page: Page): Promise<string> {
+  const setupKey = (await page.getByTestId("totp-secret").innerText()).replaceAll(" ", "");
+  return authenticatorCodeForKey(setupKey);
 }

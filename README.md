@@ -89,15 +89,54 @@ No AWS account or credentials are needed.
 | NCCPA mock in Swagger UI (`just nccpa-try`) | <http://localhost:8087> |
 
 Sign in as any user in
-[`engineering/mocks/cognito/db/local_licensing.json`](engineering/mocks/cognito/db/local_licensing.json)
-with `Local-Passw0rd!`.
+[`engineering/mocks/cognito/users.json`](engineering/mocks/cognito/users.json)
+with `Local-Passw0rd!`, then enter the code from:
+
+```bash
+just totp alex.admin@example.org
+```
+
 `backfill@example.com` (`Temp-Passw0rd!`) is asked to choose a new password
-on first sign-in.
+and set up an authenticator app on first sign-in
+([`engineering/mocks/cognito`](engineering/mocks/cognito/README.md)).
+
+The local Cognito does not say in its tokens that a code was given, so
+locally the API does not check for it. To check sign-in against a real
+Cognito pool, sign in against a deployed environment's pool. Everything
+else stays local. You need AWS credentials for the environment's account and
+OpenTofu.
+
+1. Create a user in the environment's pool with the email of a local user:
+
+   ```bash
+   cd engineering/infrastructure
+   eval "$(just cognito-env <env>)"
+   aws cognito-idp admin-create-user --region "$COGNITO_REGION" \
+     --user-pool-id "$COGNITO_USER_POOL_ID" \
+     --username alex.admin@example.org \
+     --user-attributes Name=email,Value=alex.admin@example.org Name=email_verified,Value=true \
+     --temporary-password 'Temp-Passw0rd!' --message-action SUPPRESS
+   ```
+
+2. If you have signed in as that user through the mock, reset the local
+   database. A local user is linked to the first Cognito account that signs in
+   with its email.
+
+   ```bash
+   cd engineering/api && just infra
+   ```
+
+3. Start everything against the environment's pool, from the repository root:
+
+   ```bash
+   just up <env>
+   ```
+
+4. Sign in with the temporary password. You choose a new password, scan a QR
+   code with an authenticator app, and enter its code.
 
 Each AWS service is replaced by a local one that the app reaches through
-its production client; only URLs differ (constitution Principle IV), except
-that sign-in uses password auth instead of SRP
-([ADR-0010](engineering/adrs/0010-local-sign-in-uses-password-auth.md)). The
+its production client; only URLs differ (constitution Principle IV). The
 names, ports, and settings are in
 [`engineering/api/.env.example`](engineering/api/.env.example) and
 [`engineering/client/.env.example`](engineering/client/.env.example). If your
@@ -120,6 +159,7 @@ just seed demo         # Add demo practitioners in every status (engineering/doc
 just dev               # Run API with hot reload (localhost:8000/docs)
 just worker            # Run the Worker, which sends email and runs event handlers
 just job heartbeat     # Run one scheduled job once
+just staff --help      # Manage staff accounts as yourself (engineering/docs/staff-accounts.md)
 ```
 
 `just test` also needs `just infra` running.

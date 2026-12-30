@@ -11,14 +11,18 @@ class ErrorCode(StrEnum):
     """The machine-readable ``code`` in every error response."""
 
     InvalidToken = 'INVALID_TOKEN'
+    MfaRequired = 'MFA_REQUIRED'
     UserNotFound = 'USER_NOT_FOUND'
     UserInactive = 'USER_INACTIVE'
+    UserExists = 'USER_EXISTS'
     Forbidden = 'FORBIDDEN'
     NotFound = 'NOT_FOUND'
     DocumentNotClean = 'DOCUMENT_NOT_CLEAN'
     ApplicationOpen = 'APPLICATION_OPEN'
     AlreadyEligible = 'ALREADY_ELIGIBLE'
     VerifiedByState = 'VERIFIED_BY_STATE'
+    LinkedToAnotherPa = 'LINKED_TO_ANOTHER_PA'
+    LicenseNotOnRecord = 'LICENSE_NOT_ON_RECORD'
     InvalidTransition = 'INVALID_TRANSITION'
     StateNotLive = 'STATE_NOT_LIVE'
     AttestationsOutOfDate = 'ATTESTATIONS_OUT_OF_DATE'

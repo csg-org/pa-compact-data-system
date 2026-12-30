@@ -17,11 +17,14 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlmodel import col, select
 
-from licensing_api.config import Settings, settings
+from licensing_api.config import Settings, UserPool, settings
 from licensing_api.context import get_system_context
 from licensing_api.events import HandlerRegistry
-from licensing_api.handlers import HANDLERS
+from licensing_api.fsmb import create_fsmb_client
+from licensing_api.handlers import worker_handlers
+from licensing_api.identity import create_identity_provider
 from licensing_api.logging_config import configure_logging
+from licensing_api.nccpa import create_nccpa_client
 from licensing_api.notifications.sender import send_pending_notifications
 from licensing_api.repo.base import utc_now
 from licensing_api.repo.domain_event import DomainEvent, DomainEventDelivery, EventType
@@ -50,7 +53,7 @@ _STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT)
 
 
 async def main() -> None:
-    """Run the Worker with the registered ``HANDLERS`` until SIGTERM (an ECS stop) or SIGINT."""
+    """Run the Worker with every handler until SIGTERM (an ECS stop) or SIGINT."""
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for stop_signal in _STOP_SIGNALS:
@@ -58,15 +61,27 @@ async def main() -> None:
     engine = create_async_engine(
         settings.db_url, pool_pre_ping=True, connect_args=settings.db_connect_args
     )
+    # One NCCPA client and one FSMB client for the whole process, so every lookup shares their connections and tokens.
+    nccpa = create_nccpa_client(settings)
+    fsmb = create_fsmb_client(settings)
     try:
         await run_worker(
             async_sessionmaker(engine, expire_on_commit=False),
-            HandlerRegistry(HANDLERS),
+            HandlerRegistry(
+                worker_handlers(
+                    create_identity_provider(settings, UserPool.STAFF),
+                    create_identity_provider(settings, UserPool.PA),
+                    nccpa,
+                    fsmb,
+                )
+            ),
             settings,
             create_storage(settings),
             stop,
         )
     finally:
+        await nccpa.aclose()
+        await fsmb.aclose()
         await engine.dispose()
         for stop_signal in _STOP_SIGNALS:
             loop.remove_signal_handler(stop_signal)

@@ -1,0 +1,134 @@
+import type { ApplicationRow } from "src/lib/applicationReview";
+
+/** A submitted application in a state's list: Jordan Sample's, received six days ago. */
+export function applicationRow(
+  overrides: Partial<ApplicationRow> = {},
+): ApplicationRow {
+  return {
+    id: "3d7e2a91-6b0c-4f58-a2e4-9c1b8f0d5e36",
+    practitioner_id: "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+    name: "Jordan Sample",
+    status: "submitted",
+    opened_at: "2026-10-14T17:00:00Z",
+    age_days: 6,
+    requested_at: null,
+    resubmit_by: null,
+    days_left: null,
+    decided_at: null,
+    ...overrides,
+  };
+}
+
+/** The same application once the state has asked the PA for more information. */
+export const WAITING_ON_THE_PA = applicationRow({
+  status: "info_requested",
+  age_days: 5,
+  requested_at: "2026-10-19T17:00:00Z",
+  resubmit_by: "2026-12-13",
+  days_left: 55,
+});
+
+/** One page of a state's list, as the API answers: `total` defaults to the number of rows. */
+export function listResponse(rows: ApplicationRow[], total = rows.length) {
+  return Response.json({
+    data: rows,
+    page: { number: 1, size: 100, total },
+  });
+}
+
+type ApplicationCase = import("src/lib/applicationReview").ApplicationCase;
+
+/** Kansas's record of license PA-000123, matching what Jordan gave. */
+export const LICENSE_ON_RECORD: NonNullable<
+  ApplicationCase["license"]["on_record"]
+> = {
+  license_number: "PA-000123",
+  expires_on: "2027-06-30",
+  issued_on: "2021-07-01",
+  status: "active",
+  is_unrestricted: true,
+  source: "manual",
+  as_of: "2026-10-12T09:00:00Z",
+};
+
+/** A license FSMB reports from Kansas under the number and date Jordan gave. */
+export const FSMB_LICENSE: NonNullable<
+  ApplicationCase["license"]["fsmb"]
+>["licenses"][number] = {
+  license_number: "PA-000123",
+  license_type: "Full",
+  status: "Active",
+  issued_on: "2021-07-01",
+  expires_on: "2027-06-30",
+  reported_on: "2026-09-15",
+  number_matches: true,
+  expiry_matches: true,
+};
+
+/** Jordan Sample's submitted application as its reviewer sees it: the license is in Kansas's records, and neither NCCPA nor FSMB has been asked. */
+export function applicationCase(
+  overrides: Partial<ApplicationCase> = {},
+): ApplicationCase {
+  return {
+    ...applicationRow(),
+    license: {
+      claimed_number: "PA-000123",
+      claimed_expires_on: "2027-06-30",
+      on_record: LICENSE_ON_RECORD,
+      number_matches: true,
+      expiry_matches: true,
+      on_record_belongs_to_another_pa: false,
+      fsmb: null,
+    },
+    personal: {
+      legal_name: "Jordan Alex Sample",
+      date_of_birth: "1988-03-14",
+      correspondence_email: "jordan@sample-pa.example",
+      residence_line1: "100 Sample Street",
+      residence_line2: null,
+      residence_city: "Sample City",
+      residence_region: "KS",
+      residence_postal_code: "66002",
+      other_names: [],
+      nccpa_certification_number: "1234567",
+      pa_program_name: "Sample University PA program",
+      pa_program_graduation_year: 2015,
+    },
+    certification: null,
+    statements: [
+      {
+        code: "truthfulness",
+        text: "I swear that the information in this application is true and accurate.",
+        accepted_at: "2026-10-14T17:00:00Z",
+      },
+    ],
+    sworn_name: "Jordan Alex Sample",
+    sworn_at: "2026-10-14T17:00:00Z",
+    information_requests: [],
+    earlier_denial: null,
+    answer_by_if_asked: "2026-12-13",
+    may_review: true,
+    may_find_eligible: true,
+    denial_reasons: [
+      {
+        code: "nccpa_not_current",
+        label: "Does not hold current NCCPA certification",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+/** The same application with a license Kansas has no record of. */
+export const licenseNotOnRecord = (
+  license: Partial<ApplicationCase["license"]> = {},
+): ApplicationCase["license"] => ({
+  claimed_number: "PA-000123",
+  claimed_expires_on: "2027-06-30",
+  on_record: null,
+  number_matches: false,
+  expiry_matches: false,
+  on_record_belongs_to_another_pa: false,
+  fsmb: null,
+  ...license,
+});

@@ -5,7 +5,7 @@ import pytest
 from licensing_api.__main__ import app
 from licensing_api.errors import ErrorCode
 from licensing_api.repo.user import get_user_by_email
-from tests.factories import make_user
+from tests.factories import make_user, pool_for_role
 
 
 def _unique_email() -> str:
@@ -51,6 +51,24 @@ def test_me_unknown_email_returns_403(client, auth_header):
 
     assert response.status_code == 403
     assert response.json() == {'code': ErrorCode.UserNotFound, 'details': ['User not found']}
+
+
+def test_a_sign_in_without_a_totp_code_returns_401_mfa_required(
+    client, auth_header, route_db_session
+):
+    email = _unique_email()
+    client.portal.call(lambda: make_user(route_db_session, email=email))
+    # ``amr`` lists how the user signed in. ``pwd`` alone is a password with no TOTP code;
+    # the header the other tests send has ``pwd``, ``otp``, and ``mfa``.
+    password_only = auth_header(email, amr=['pwd'])
+
+    response = client.get('/api/me', headers=password_only)
+
+    assert response.status_code == 401
+    assert response.json() == {
+        'code': ErrorCode.MfaRequired,
+        'details': ['Sign-in did not use a second factor'],
+    }
 
 
 def test_first_sign_in_saves_the_tokens_sub_as_the_users_id(client, auth_header, route_db_session):
@@ -118,11 +136,23 @@ def test_me_inactive_user_returns_403(client, auth_header, route_db_session):
             ['read_general', 'read_private', 'write'],
         ),
         ({'role': 'compact_admin'}, ['read_general', 'compact_admin', 'read_private']),
+        (
+            # ``*`` is the key a user with no state holds grants under.
+            {'role': 'compact_admin', 'permissions': {'*': ['read_ssn']}},
+            ['read_general', 'compact_admin', 'read_private', 'read_ssn'],
+        ),
+        (
+            # The admin role may not be granted read_ssn, so the grant is left out.
+            {'role': 'admin', 'permissions': {'*': ['read_ssn']}},
+            ['read_general', 'compact_admin', 'system_admin', 'read_private'],
+        ),
     ],
     ids=[
         'pa',
         'ks_state_staff_with_grants_in_ks_and_mo',
         'compact_admin',
+        'compact_admin_granted_read_ssn',
+        'system_admin_granted_read_ssn',
     ],
 )
 def test_me_returns_permissions_held_in_own_state(
@@ -131,7 +161,7 @@ def test_me_returns_permissions_held_in_own_state(
     email = _unique_email()
     client.portal.call(lambda: make_user(route_db_session, email=email, **user_fields))
 
-    response = client.get('/api/me', headers=auth_header(email))
+    response = client.get('/api/me', headers=auth_header(email, pool_for_role(user_fields['role'])))
 
     assert response.status_code == 200
     assert response.json()['data']['permissions'] == expected_permissions

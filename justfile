@@ -4,14 +4,24 @@
 
 compose := "docker compose -p pa-compact -f engineering/api/docker-compose.yaml"
 
+# Where `just staff` and `just user` act: `local`, or a deployed environment (`just env=staging staff ...`)
+env := "local"
+
 # Show available commands
 default:
     @just --list
 
-# Start everything: local services, migrations, seed data, then the API, Worker, and client (Ctrl-C stops them)
-up: install services
-    cd engineering/api && just migrate && just seed
-    trap 'kill 0' EXIT; (cd engineering/api && just dev) & (cd engineering/api && just worker) & (cd engineering/client && pnpm dev) & wait
+# Start everything: local services, migrations, seed data, then the API, Worker, and client (Ctrl-C stops them); `just up <env>` signs in with that environment's Cognito pool instead of the mock
+up cognito="local": install services
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ "{{ cognito }}" != local ]; then
+        exports=$(cd engineering/infrastructure && just cognito-env {{ cognito }})
+        eval "$exports"
+    fi
+    (cd engineering/api && just migrate && just seed)
+    trap 'kill 0' EXIT
+    (cd engineering/api && just dev) & (cd engineering/api && just worker) & (cd engineering/client && pnpm dev) & wait
 
 # Install API and client dependencies, and create local settings files from the examples if missing
 install:
@@ -32,6 +42,20 @@ down:
 # Load local seed data from engineering/api/seed/: `users` (safe to rerun), or `demo` (docs/demo.md)
 seed name="users":
     cd engineering/api && just seed {{ name }}
+
+# Print the authenticator code for a local user, such as `just totp alex.admin@example.org`
+totp email:
+    cd engineering/api && just totp {{ email }}
+
+# Sign in (`just staff login`), then create, reinvite, change the grants of, or deactivate a staff account as yourself (engineering/docs/staff-accounts.md); `just env=<env> staff ...` acts on a deployed environment
+[positional-arguments]
+staff *args:
+    cd engineering/api && just env={{ env }} staff "$@"
+
+# Make a staff member set up a new authenticator app at their next sign-in (engineering/docs/staff-accounts.md)
+[positional-arguments]
+user *args:
+    cd engineering/api && just env={{ env }} user "$@"
 
 # Regenerate the API document, then the client's types from it
 generate:
