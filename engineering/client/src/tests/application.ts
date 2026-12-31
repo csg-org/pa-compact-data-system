@@ -30,6 +30,7 @@ export function makeApplication(
     sworn_at: null,
     attestations: [],
     documents: [],
+    response_document: null,
     ...overrides,
   };
 }
@@ -85,12 +86,12 @@ export const ATTESTATIONS: Attestation[] = [
   },
 ];
 
-/** `{ data }`, as every API success answers. */
+/** Makes the API's answer to a call that succeeded: `{ data }`, with `status`. */
 export function successResponse(data: unknown, status = 200) {
   return Response.json({ data }, { status });
 }
 
-/** `{ code, details }`, as every API error answers. */
+/** Makes the API's answer to a call it refused: `{ code, details }`, with `status`. */
 export function errorResponse(
   code: string,
   status = 409,
@@ -99,7 +100,7 @@ export function errorResponse(
   return Response.json({ code, details }, { status });
 }
 
-/** The text of each link in the error summary, once the summary shows under `heading`. */
+/** Waits for the error summary, checks that its heading is `heading`, and returns the text of each of its links. */
 export async function errorSummaryLinks(heading: string) {
   const summary = await screen.findByRole("alert");
   expect(within(summary).getByRole("heading")).toHaveTextContent(heading);
