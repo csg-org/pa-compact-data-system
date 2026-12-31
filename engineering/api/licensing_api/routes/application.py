@@ -241,7 +241,7 @@ async def start_my_application(
         # Changing the state of qualifying license is not offered: the rules for it are
         # incomplete, and approving a new state ends the PA's privileges (Rule 3 §3.6(d)).
         raise AppError(409, ErrorCode.AlreadyEligible, ['Contact PA Compact to change your state'])
-    await _require_state_is_active(session, body.sql_state_code)
+    await _require_state_accepts_applications(session, body.sql_state_code)
     application = ParticipationApplication(
         practitioner_id=practitioner_id,
         kind=ApplicationKind.INITIAL,
@@ -298,7 +298,7 @@ async def save_my_application(
                     'application'
                 ],
             )
-        await _require_state_is_active(session, changes['sql_state_code'])
+        await _require_state_accepts_applications(session, changes['sql_state_code'])
     if 'response_note' in changes:
         if application.status != ApplicationStatus.INFO_REQUESTED:
             raise AppError(
@@ -392,7 +392,7 @@ async def submit_my_application(
             ErrorCode.InvalidTransition,
             [f'An application that is {application.status} cannot be submitted'],
         )
-    await _require_state_is_active(session, application.sql_state_code)
+    await _require_state_accepts_applications(session, application.sql_state_code)
     request_saved_at = await _get_acceptance_cutoff(session, application)
     stale = await get_out_of_date_attestation_codes(
         session, _application_id(application), since=request_saved_at
@@ -517,7 +517,9 @@ def _require_application_is_editable(application: ParticipationApplication) -> N
         )
 
 
-async def _require_state_is_active(session: AsyncSession, state_code: str) -> None:
+async def _require_state_accepts_applications(session: AsyncSession, state_code: str) -> None:
+    """Raise 409 unless PAs can join the compact with a license from the state: it is live, which a
+    state can be only while it is a member and can be a state of qualifying license."""
     state = await session.get(State, state_code)
     if state is None or not (state.is_member and state.is_live):
         raise AppError(409, ErrorCode.StateNotLive, [f'{state_code} is not accepting applications'])
@@ -646,6 +648,8 @@ async def _application_response(
             .where(
                 col(Document.owner_type) == DocumentOwnerType.PARTICIPATION_APPLICATION,
                 col(Document.owner_id) == application.id,
+                # A document the state attached to its decision is the state's, not the PA's.
+                col(Document.uploaded_in_state).is_(None),
             )
             .order_by(col(Document.created_at), col(Document.id))
         )

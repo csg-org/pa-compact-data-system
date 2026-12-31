@@ -45,7 +45,7 @@ _PARTICIPATION_ATTESTATION_CODES = [
 ]
 _INFORMATION_REQUEST_NOTE = 'Upload your NCCPA certificate.'
 
-# The type of the ``auth_header`` fixture.
+# The type of the ``pa_auth_header`` fixture.
 type AuthHeaderBuilder = Callable[..., dict]
 
 
@@ -56,7 +56,9 @@ def pa(client, route_db_session):
     async def _make() -> tuple[str, Practitioner]:
         for code in ('KS', 'OK'):
             await route_db_session.execute(
-                update(State).where(col(State.code) == code).values(is_member=True, is_live=True)
+                update(State)
+                .where(col(State.code) == code)
+                .values(is_member=True, is_live=True, can_be_sql=True)
             )
         practitioner = await make_practitioner(route_db_session)
         user = await route_db_session.get(User, practitioner.user_id)
@@ -78,20 +80,20 @@ def _application_url(application_id: str) -> str:
 
 
 def _start_application(
-    client: TestClient, auth_header: AuthHeaderBuilder, email: str, state_code: str
+    client: TestClient, pa_auth_header: AuthHeaderBuilder, email: str, state_code: str
 ) -> dict:
     """Start a draft application through the route, with ``state_code`` as the state of qualifying license, and return the response's data."""
     response = client.post(
         _APPLICATIONS_ENDPOINT_PREFIX,
         json={'sql_state_code': state_code},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
     assert response.status_code == 201, response.json()
     return response.json()['data']
 
 
 def _accept_all_attestations(
-    client: TestClient, auth_header: AuthHeaderBuilder, email: str, application_id: str
+    client: TestClient, pa_auth_header: AuthHeaderBuilder, email: str, application_id: str
 ) -> None:
     """Accept the current version of every participation attestation on the application, through the route."""
     current = client.get('/api/public/attestations', params={'applies_to': 'participation'}).json()[
@@ -101,23 +103,23 @@ def _accept_all_attestations(
         response = client.post(
             f'{_application_url(application_id)}/attestations',
             json={'code': attestation['code'], 'version': attestation['version']},
-            headers=auth_header(email),
+            headers=pa_auth_header(email),
         )
         assert response.status_code == 201, response.json()
 
 
 def _start_application_with_accepted_attestations(
-    client: TestClient, auth_header: AuthHeaderBuilder, email: str
+    client: TestClient, pa_auth_header: AuthHeaderBuilder, email: str
 ) -> dict:
     """Start a Kansas draft that is ready to submit: every attestation is accepted. Return the draft as it was when started."""
-    application = _start_application(client, auth_header, email, 'KS')
-    _accept_all_attestations(client, auth_header, email, application['id'])
+    application = _start_application(client, pa_auth_header, email, 'KS')
+    _accept_all_attestations(client, pa_auth_header, email, application['id'])
     return application
 
 
 def _submit_application(
     client: TestClient,
-    auth_header: AuthHeaderBuilder,
+    pa_auth_header: AuthHeaderBuilder,
     email: str,
     application_id: str,
     **body_overrides: object,
@@ -126,14 +128,14 @@ def _submit_application(
     return client.post(
         f'{_application_url(application_id)}/submit',
         json={**_SWORN_STATEMENT, **body_overrides},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
 
 def _read_application(
-    client: TestClient, auth_header: AuthHeaderBuilder, email: str, application_id: str
+    client: TestClient, pa_auth_header: AuthHeaderBuilder, email: str, application_id: str
 ) -> dict:
-    response = client.get(_application_url(application_id), headers=auth_header(email))
+    response = client.get(_application_url(application_id), headers=pa_auth_header(email))
     assert response.status_code == 200, response.json()
     return response.json()['data']
 
@@ -247,10 +249,10 @@ def _insert_document_uploaded_by(
     return _run_on_app_event_loop(client, _insert)
 
 
-def test_starting_an_application_returns_a_new_draft(client, auth_header, pa):
+def test_starting_an_application_returns_a_new_draft(client, pa_auth_header, pa):
     email, _ = pa
 
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     del application['id']  # A random UUID.
     assert application == {
@@ -273,23 +275,23 @@ def test_starting_an_application_returns_a_new_draft(client, auth_header, pa):
 
 
 def test_starting_an_application_writes_no_history_or_event(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     """History and events start when the state receives the application, not while it is a draft."""
     email, _ = pa
 
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     assert _fetch_application_history(client, route_db_session, application['id']) == []
     assert _fetch_application_event_types(client, route_db_session, application['id']) == []
 
 
-def test_starting_a_second_application_while_one_is_open_returns_409(client, auth_header, pa):
+def test_starting_a_second_application_while_one_is_open_returns_409(client, pa_auth_header, pa):
     email, _ = pa
-    _start_application(client, auth_header, email, 'KS')
+    _start_application(client, pa_auth_header, email, 'KS')
 
     response = client.post(
-        _APPLICATIONS_ENDPOINT_PREFIX, json={'sql_state_code': 'OK'}, headers=auth_header(email)
+        _APPLICATIONS_ENDPOINT_PREFIX, json={'sql_state_code': 'OK'}, headers=pa_auth_header(email)
     )
 
     assert (response.status_code, response.json()) == (
@@ -298,12 +300,14 @@ def test_starting_a_second_application_while_one_is_open_returns_409(client, aut
     )
 
 
-def test_starting_an_application_for_a_state_that_is_not_live_returns_409(client, auth_header, pa):
+def test_starting_an_application_for_a_state_that_is_not_live_returns_409(
+    client, pa_auth_header, pa
+):
     email, _ = pa
 
     # The pa fixture makes Kansas and Oklahoma live; Texas is not.
     response = client.post(
-        _APPLICATIONS_ENDPOINT_PREFIX, json={'sql_state_code': 'TX'}, headers=auth_header(email)
+        _APPLICATIONS_ENDPOINT_PREFIX, json={'sql_state_code': 'TX'}, headers=pa_auth_header(email)
     )
 
     assert (response.status_code, response.json()) == (
@@ -313,7 +317,7 @@ def test_starting_an_application_for_a_state_that_is_not_live_returns_409(client
 
 
 def test_starting_an_application_when_already_eligible_returns_409(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, practitioner = pa
     _run_on_app_event_loop(
@@ -321,7 +325,7 @@ def test_starting_an_application_when_already_eligible_returns_409(
     )
 
     response = client.post(
-        _APPLICATIONS_ENDPOINT_PREFIX, json={'sql_state_code': 'OK'}, headers=auth_header(email)
+        _APPLICATIONS_ENDPOINT_PREFIX, json={'sql_state_code': 'OK'}, headers=pa_auth_header(email)
     )
 
     assert (response.status_code, response.json()) == (
@@ -331,14 +335,14 @@ def test_starting_an_application_when_already_eligible_returns_409(
 
 
 def test_listing_applications_without_a_practitioner_record_returns_404(
-    client, auth_header, route_db_session
+    client, pa_auth_header, route_db_session
 ):
     user_without_practitioner = _run_on_app_event_loop(
         client, lambda: make_user(route_db_session, role='licensee')
     )
 
     response = client.get(
-        _APPLICATIONS_ENDPOINT_PREFIX, headers=auth_header(user_without_practitioner.email)
+        _APPLICATIONS_ENDPOINT_PREFIX, headers=pa_auth_header(user_without_practitioner.email)
     )
 
     assert (response.status_code, response.json()) == (
@@ -347,21 +351,23 @@ def test_listing_applications_without_a_practitioner_record_returns_404(
     )
 
 
-def test_listing_applications_leaves_out_another_pa_s(client, auth_header, route_db_session, pa):
+def test_listing_applications_leaves_out_another_pa_s(client, pa_auth_header, route_db_session, pa):
     email, _ = pa
 
     async def _insert_another_pa_s_application() -> None:
         await make_application(route_db_session, await make_practitioner(route_db_session))
 
     _run_on_app_event_loop(client, _insert_another_pa_s_application)
-    own_application = _start_application(client, auth_header, email, 'KS')
+    own_application = _start_application(client, pa_auth_header, email, 'KS')
 
-    response = client.get(_APPLICATIONS_ENDPOINT_PREFIX, headers=auth_header(email))
+    response = client.get(_APPLICATIONS_ENDPOINT_PREFIX, headers=pa_auth_header(email))
 
     assert response.json()['data'] == [own_application]
 
 
-def test_listing_applications_returns_the_newest_first(client, auth_header, route_db_session, pa):
+def test_listing_applications_returns_the_newest_first(
+    client, pa_auth_header, route_db_session, pa
+):
     email, practitioner = pa
     withdrawn_in_january = _run_on_app_event_loop(
         client,
@@ -374,9 +380,9 @@ def test_listing_applications_returns_the_newest_first(client, auth_header, rout
             created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         ),
     )
-    started_now = _start_application(client, auth_header, email, 'OK')
+    started_now = _start_application(client, pa_auth_header, email, 'OK')
 
-    response = client.get(_APPLICATIONS_ENDPOINT_PREFIX, headers=auth_header(email))
+    response = client.get(_APPLICATIONS_ENDPOINT_PREFIX, headers=pa_auth_header(email))
 
     assert [(a['id'], a['status']) for a in response.json()['data']] == [
         (started_now['id'], 'draft'),
@@ -384,9 +390,9 @@ def test_listing_applications_returns_the_newest_first(client, auth_header, rout
     ]
 
 
-def test_reading_another_pa_s_application_returns_404(client, auth_header, route_db_session, pa):
+def test_reading_another_pa_s_application_returns_404(client, pa_auth_header, route_db_session, pa):
     owner_email, _ = pa
-    application = _start_application(client, auth_header, owner_email, 'KS')
+    application = _start_application(client, pa_auth_header, owner_email, 'KS')
 
     async def _insert_another_pa() -> str:
         another_pa = await make_practitioner(route_db_session)
@@ -394,8 +400,10 @@ def test_reading_another_pa_s_application_returns_404(client, auth_header, route
 
     another_pa_email = _run_on_app_event_loop(client, _insert_another_pa)
 
-    refused = client.get(_application_url(application['id']), headers=auth_header(another_pa_email))
-    allowed = client.get(_application_url(application['id']), headers=auth_header(owner_email))
+    refused = client.get(
+        _application_url(application['id']), headers=pa_auth_header(another_pa_email)
+    )
+    allowed = client.get(_application_url(application['id']), headers=pa_auth_header(owner_email))
 
     assert (refused.status_code, refused.json()) == (
         404,
@@ -405,56 +413,56 @@ def test_reading_another_pa_s_application_returns_404(client, auth_header, route
 
 
 def test_saved_license_fields_are_returned_when_the_application_is_read_again(
-    client, auth_header, pa
+    client, pa_auth_header, pa
 ):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
     license_fields = {
         'claimed_license_number': 'PA-12345',
         'claimed_license_expires_on': '2027-12-31',
     }
 
     client.patch(
-        _application_url(application['id']), json=license_fields, headers=auth_header(email)
+        _application_url(application['id']), json=license_fields, headers=pa_auth_header(email)
     )
 
-    assert _read_application(client, auth_header, email, application['id']) == (
+    assert _read_application(client, pa_auth_header, email, application['id']) == (
         application | license_fields
     )
 
 
-def test_saving_a_license_number_removes_the_spaces_around_it(client, auth_header, pa):
+def test_saving_a_license_number_removes_the_spaces_around_it(client, pa_auth_header, pa):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     response = client.patch(
         _application_url(application['id']),
         json={'claimed_license_number': ' PA-12345 '},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert response.json()['data'] == application | {'claimed_license_number': 'PA-12345'}
 
 
-def test_saving_another_live_state_on_a_draft_changes_its_state(client, auth_header, pa):
+def test_saving_another_live_state_on_a_draft_changes_its_state(client, pa_auth_header, pa):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     response = client.patch(
         _application_url(application['id']),
         json={'sql_state_code': 'OK'},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert response.json()['data'] == application | {'sql_state_code': 'OK'}
 
 
 def test_changing_the_state_of_an_application_the_state_has_received_returns_409(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     """Once Kansas has the application, the PA cannot move it to Oklahoma, even while Kansas waits on information and other fields can change."""
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
     _set_application_fields(
         client,
         route_db_session,
@@ -466,7 +474,7 @@ def test_changing_the_state_of_an_application_the_state_has_received_returns_409
     response = client.patch(
         _application_url(application['id']),
         json={'sql_state_code': 'OK'},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()) == (
@@ -481,10 +489,10 @@ def test_changing_the_state_of_an_application_the_state_has_received_returns_409
 
 
 def test_saving_a_license_number_while_information_is_requested_changes_it(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
     _set_application_fields(
         client,
         route_db_session,
@@ -496,7 +504,7 @@ def test_saving_a_license_number_while_information_is_requested_changes_it(
     response = client.patch(
         _application_url(application['id']),
         json={'claimed_license_number': 'PA-9'},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()['data']['claimed_license_number']) == (
@@ -505,9 +513,9 @@ def test_saving_a_license_number_while_information_is_requested_changes_it(
     )
 
 
-def test_saving_a_submitted_application_returns_409(client, auth_header, route_db_session, pa):
+def test_saving_a_submitted_application_returns_409(client, pa_auth_header, route_db_session, pa):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
     _set_application_fields(
         client,
         route_db_session,
@@ -519,7 +527,7 @@ def test_saving_a_submitted_application_returns_409(client, auth_header, route_d
     response = client.patch(
         _application_url(application['id']),
         json={'claimed_license_number': 'PA-9'},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()) == (
@@ -531,14 +539,16 @@ def test_saving_a_submitted_application_returns_409(client, auth_header, route_d
     )
 
 
-def test_accepting_an_attestation_returns_the_application_with_it_listed(client, auth_header, pa):
+def test_accepting_an_attestation_returns_the_application_with_it_listed(
+    client, pa_auth_header, pa
+):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     response = client.post(
         f'{_application_url(application["id"])}/attestations',
         json={'code': 'service_of_process', 'version': 1},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert response.status_code == 201
@@ -548,10 +558,10 @@ def test_accepting_an_attestation_returns_the_application_with_it_listed(client,
 
 
 def test_accepting_a_version_that_has_been_replaced_returns_409(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     async def _add_version_2_of_service_of_process() -> None:
         original = await route_db_session.get(Attestation, ('service_of_process', 1))
@@ -570,7 +580,7 @@ def test_accepting_a_version_that_has_been_replaced_returns_409(
     response = client.post(
         f'{_application_url(application["id"])}/attestations',
         json={'code': 'service_of_process', 'version': 1},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()) == (
@@ -587,15 +597,15 @@ def test_accepting_a_version_that_has_been_replaced_returns_409(
     ],
 )
 def test_accepting_an_attestation_that_does_not_exist_returns_404(
-    client, auth_header, pa, attestation
+    client, pa_auth_header, pa, attestation
 ):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     response = client.post(
         f'{_application_url(application["id"])}/attestations',
         json=attestation,
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()) == (
@@ -604,15 +614,15 @@ def test_accepting_an_attestation_that_does_not_exist_returns_404(
     )
 
 
-def test_accepting_an_attestation_for_privilege_requests_returns_404(client, auth_header, pa):
+def test_accepting_an_attestation_for_privilege_requests_returns_404(client, pa_auth_header, pa):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     # supervision_compliance is an attestation for privilege requests, not for this application.
     response = client.post(
         f'{_application_url(application["id"])}/attestations',
         json={'code': 'supervision_compliance', 'version': 1},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()) == (
@@ -622,10 +632,10 @@ def test_accepting_an_attestation_for_privilege_requests_returns_404(client, aut
 
 
 def test_accepting_an_attestation_on_a_submitted_application_returns_409(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
     _set_application_fields(
         client,
         route_db_session,
@@ -637,7 +647,7 @@ def test_accepting_an_attestation_on_a_submitted_application_returns_409(
     response = client.post(
         f'{_application_url(application["id"])}/attestations',
         json={'code': 'service_of_process', 'version': 1},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()) == (
@@ -649,12 +659,12 @@ def test_accepting_an_attestation_on_a_submitted_application_returns_409(
     )
 
 
-def test_submitting_a_draft_returns_it_submitted_opened_and_sworn(client, auth_header, pa):
+def test_submitting_a_draft_returns_it_submitted_opened_and_sworn(client, pa_auth_header, pa):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
-    draft = _read_application(client, auth_header, email, application['id'])
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
+    draft = _read_application(client, pa_auth_header, email, application['id'])
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     submitted = response.json()['data']
     assert response.status_code == 200
@@ -668,14 +678,14 @@ def test_submitting_a_draft_returns_it_submitted_opened_and_sworn(client, auth_h
 
 
 def test_submitting_attaches_the_uploads_it_names_to_the_application(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, practitioner = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
     document_id = _insert_document_uploaded_by(client, route_db_session, practitioner)
 
     response = _submit_application(
-        client, auth_header, email, application['id'], document_ids=[document_id]
+        client, pa_auth_header, email, application['id'], document_ids=[document_id]
     )
 
     assert response.status_code == 200
@@ -683,13 +693,13 @@ def test_submitting_attaches_the_uploads_it_names_to_the_application(
 
 
 def test_submitting_stores_the_sworn_name_without_the_spaces_around_it(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
 
     _submit_application(
-        client, auth_header, email, application['id'], sworn_name='  Pat Assistant '
+        client, pa_auth_header, email, application['id'], sworn_name='  Pat Assistant '
     )
 
     stored = _run_on_app_event_loop(
@@ -699,12 +709,12 @@ def test_submitting_stores_the_sworn_name_without_the_spaces_around_it(
 
 
 def test_submitting_a_draft_emits_a_submitted_event_and_writes_its_first_history_row(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
 
-    _submit_application(client, auth_header, email, application['id'])
+    _submit_application(client, pa_auth_header, email, application['id'])
 
     assert _fetch_application_event_types(client, route_db_session, application['id']) == [
         EventType.APPLICATION_SUBMITTED
@@ -719,17 +729,17 @@ def test_submitting_a_draft_emits_a_submitted_event_and_writes_its_first_history
 
 
 def test_submitting_with_attestations_not_accepted_returns_409_and_stays_a_draft(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
     client.post(
         f'{_application_url(application["id"])}/attestations',
         json={'code': 'service_of_process', 'version': 1},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     # The details list the attestations still to accept: every one but service_of_process.
     assert (response.status_code, response.json()) == (
@@ -743,10 +753,10 @@ def test_submitting_with_attestations_not_accepted_returns_409_and_stays_a_draft
 
 
 def test_submitting_to_a_state_that_is_no_longer_live_returns_409(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
 
     async def _make_kansas_not_live() -> None:
         await route_db_session.execute(
@@ -755,7 +765,7 @@ def test_submitting_to_a_state_that_is_no_longer_live_returns_409(
 
     _run_on_app_event_loop(client, _make_kansas_not_live)
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     assert (response.status_code, response.json()) == (
         409,
@@ -770,10 +780,10 @@ def test_submitting_to_a_state_that_is_no_longer_live_returns_409(
     'refused_document', ['someone_else', 'mine_but_attached', 'mine_but_marked_as_a_state_s_upload']
 )
 def test_submitting_with_a_document_that_is_not_the_pa_s_own_unattached_upload_returns_404(
-    client, auth_header, route_db_session, pa, refused_document
+    client, pa_auth_header, route_db_session, pa, refused_document
 ):
     email, practitioner = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
     mine_and_unattached = _insert_document_uploaded_by(client, route_db_session, practitioner)
     if refused_document == 'someone_else':
         another_pa = _run_on_app_event_loop(client, lambda: make_practitioner(route_db_session))
@@ -794,7 +804,7 @@ def test_submitting_with_a_document_that_is_not_the_pa_s_own_unattached_upload_r
 
     response = _submit_application(
         client,
-        auth_header,
+        pa_auth_header,
         email,
         application['id'],
         document_ids=[mine_and_unattached, refused_id],
@@ -809,16 +819,16 @@ def test_submitting_with_a_document_that_is_not_the_pa_s_own_unattached_upload_r
 
 @pytest.mark.parametrize('scan_status', [ScanStatus.PENDING, ScanStatus.INFECTED, ScanStatus.ERROR])
 def test_submitting_with_an_upload_whose_malware_scan_is_not_clean_returns_409_and_stays_a_draft(
-    client, auth_header, route_db_session, pa, scan_status
+    client, pa_auth_header, route_db_session, pa, scan_status
 ):
     email, practitioner = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
     document_id = _insert_document_uploaded_by(
         client, route_db_session, practitioner, file_name='nccpa.pdf', scan_status=scan_status
     )
 
     response = _submit_application(
-        client, auth_header, email, application['id'], document_ids=[document_id]
+        client, pa_auth_header, email, application['id'], document_ids=[document_id]
     )
 
     assert (response.status_code, response.json()) == (
@@ -845,13 +855,13 @@ def test_submitting_with_an_upload_whose_malware_scan_is_not_clean_returns_409_a
     ],
 )
 def test_submitting_without_swearing_or_without_a_name_returns_422(
-    client, auth_header, pa, body, problem
+    client, pa_auth_header, pa, body, problem
 ):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
 
     response = client.post(
-        f'{_application_url(application["id"])}/submit', json=body, headers=auth_header(email)
+        f'{_application_url(application["id"])}/submit', json=body, headers=pa_auth_header(email)
     )
 
     assert (response.status_code, response.json()) == (
@@ -861,11 +871,11 @@ def test_submitting_without_swearing_or_without_a_name_returns_422(
 
 
 def test_resubmitting_keeps_the_day_the_state_first_received_it_and_the_request_note(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     """The days the PA has to answer count from ``opened_at``, so resubmitting must not move it."""
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
     first_received_at = datetime(2026, 10, 1, tzinfo=timezone.utc)
     _set_application_fields(
         client,
@@ -876,7 +886,7 @@ def test_resubmitting_keeps_the_day_the_state_first_received_it_and_the_request_
         request_note=_INFORMATION_REQUEST_NOTE,
     )
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     resubmitted = response.json()['data']
     assert (
@@ -886,9 +896,9 @@ def test_resubmitting_keeps_the_day_the_state_first_received_it_and_the_request_
     ) == ('submitted', first_received_at, _INFORMATION_REQUEST_NOTE)
 
 
-def test_resubmitting_emits_a_resubmitted_event(client, auth_header, route_db_session, pa):
+def test_resubmitting_emits_a_resubmitted_event(client, pa_auth_header, route_db_session, pa):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
     _set_application_fields(
         client,
         route_db_session,
@@ -897,7 +907,7 @@ def test_resubmitting_emits_a_resubmitted_event(client, auth_header, route_db_se
         opened_at=datetime(2026, 10, 1, tzinfo=timezone.utc),
     )
 
-    _submit_application(client, auth_header, email, application['id'])
+    _submit_application(client, pa_auth_header, email, application['id'])
 
     assert _fetch_application_event_types(client, route_db_session, application['id']) == [
         EventType.APPLICATION_RESUBMITTED
@@ -950,26 +960,26 @@ def _request_information_dated_earlier(
 
 
 def _submit_application_then_request_information(
-    client: TestClient, auth_header: AuthHeaderBuilder, session: AsyncSession, email: str
+    client: TestClient, pa_auth_header: AuthHeaderBuilder, session: AsyncSession, email: str
 ) -> dict:
     """Start and submit a Kansas application, then have the state ask for ``_INFORMATION_REQUEST_NOTE``. Return the draft as it was when started."""
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
-    response = _submit_application(client, auth_header, email, application['id'])
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
+    response = _submit_application(client, pa_auth_header, email, application['id'])
     assert response.status_code == 200, response.json()
     _request_information(client, session, application['id'], _INFORMATION_REQUEST_NOTE)
     return application
 
 
 def test_an_application_waiting_on_information_shows_when_the_state_asked(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
     before_the_request = datetime.now(timezone.utc)
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
 
-    shown = _read_application(client, auth_header, email, application['id'])
+    shown = _read_application(client, pa_auth_header, email, application['id'])
 
     assert (
         before_the_request
@@ -979,11 +989,11 @@ def test_an_application_waiting_on_information_shows_when_the_state_asked(
 
 
 def test_an_application_waiting_on_information_shows_the_last_day_to_resubmit(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
     _set_application_fields(
         client,
@@ -992,36 +1002,36 @@ def test_an_application_waiting_on_information_shows_the_last_day_to_resubmit(
         opened_at=datetime(2026, 10, 14, 15, tzinfo=timezone.utc),
     )
 
-    shown = _read_application(client, auth_header, email, application['id'])
+    shown = _read_application(client, pa_auth_header, email, application['id'])
 
     # 60 days from Oct 14, the day the state received the application (Rule 3 §3.7(a)(1)).
     assert shown['resubmit_by'] == '2026-12-13'
 
 
 def test_requested_at_is_when_the_request_took_effect_not_when_it_was_recorded(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
-    _submit_application(client, auth_header, email, application['id'])
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
+    _submit_application(client, pa_auth_header, email, application['id'])
     took_effect_at = datetime(2026, 10, 27, 15, tzinfo=timezone.utc)
     _request_information_dated_earlier(
         client, route_db_session, application['id'], _INFORMATION_REQUEST_NOTE, took_effect_at
     )
 
-    shown = _read_application(client, auth_header, email, application['id'])
+    shown = _read_application(client, pa_auth_header, email, application['id'])
 
     # The dashboard dates the step the same way.
     assert datetime.fromisoformat(shown['requested_at']) == took_effect_at
 
 
 def test_attestations_accepted_before_a_request_dated_earlier_was_recorded_do_not_count(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     """The PA accepted after the date the request took effect but before it was recorded, so must accept again."""
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
-    _submit_application(client, auth_header, email, application['id'])
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
+    _submit_application(client, pa_auth_header, email, application['id'])
     _request_information_dated_earlier(
         client,
         route_db_session,
@@ -1030,8 +1040,8 @@ def test_attestations_accepted_before_a_request_dated_earlier_was_recorded_do_no
         took_effect_at=datetime(2026, 10, 27, 15, tzinfo=timezone.utc),
     )
 
-    shown = _read_application(client, auth_header, email, application['id'])
-    refused = _submit_application(client, auth_header, email, application['id'])
+    shown = _read_application(client, pa_auth_header, email, application['id'])
+    refused = _submit_application(client, pa_auth_header, email, application['id'])
 
     assert shown['attestations'] == []
     assert (refused.status_code, refused.json()) == (
@@ -1041,14 +1051,14 @@ def test_attestations_accepted_before_a_request_dated_earlier_was_recorded_do_no
 
 
 def test_resubmitting_without_accepting_the_attestations_again_returns_409(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     assert (response.status_code, response.json()) == (
         409,
@@ -1057,15 +1067,15 @@ def test_resubmitting_without_accepting_the_attestations_again_returns_409(
 
 
 def test_resubmitting_after_accepting_the_attestations_again_returns_it_submitted(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
-    _accept_all_attestations(client, auth_header, email, application['id'])
+    _accept_all_attestations(client, pa_auth_header, email, application['id'])
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     resubmitted = response.json()['data']
     assert (response.status_code, resubmitted['status'], resubmitted['requested_at']) == (
@@ -1076,16 +1086,16 @@ def test_resubmitting_after_accepting_the_attestations_again_returns_it_submitte
 
 
 def test_each_attestation_is_stored_once_to_submit_and_once_to_resubmit(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
 
     # Accepting twice in a row adds nothing the second time.
-    _accept_all_attestations(client, auth_header, email, application['id'])
-    _accept_all_attestations(client, auth_header, email, application['id'])
+    _accept_all_attestations(client, pa_auth_header, email, application['id'])
+    _accept_all_attestations(client, pa_auth_header, email, application['id'])
 
     async def _count_acceptances() -> int:
         stored = await _fetch_application(route_db_session, application['id'])
@@ -1099,34 +1109,34 @@ def test_each_attestation_is_stored_once_to_submit_and_once_to_resubmit(
 
 
 def test_saving_a_blank_reply_to_a_request_stores_no_reply(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
 
     response = client.patch(
         _application_url(application['id']),
         json={'response_note': '  '},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()['data']['response_note']) == (200, None)
 
 
 def test_saving_a_reply_to_a_request_removes_the_spaces_around_it(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
 
     response = client.patch(
         _application_url(application['id']),
         json={'response_note': ' Attached my certificate. '},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()['data']['response_note']) == (
@@ -1135,62 +1145,64 @@ def test_saving_a_reply_to_a_request_removes_the_spaces_around_it(
     )
 
 
-def test_resubmitting_writes_the_reply_to_history(client, auth_header, route_db_session, pa):
+def test_resubmitting_writes_the_reply_to_history(client, pa_auth_header, route_db_session, pa):
     email, _ = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
     client.patch(
         _application_url(application['id']),
         json={'response_note': 'Attached my certificate.'},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
-    _accept_all_attestations(client, auth_header, email, application['id'])
+    _accept_all_attestations(client, pa_auth_header, email, application['id'])
 
-    _submit_application(client, auth_header, email, application['id'])
+    _submit_application(client, pa_auth_header, email, application['id'])
 
     latest_row = _fetch_application_history(client, route_db_session, application['id'])[-1]
     assert _get_updated_fields(latest_row)['response_note'] == 'Attached my certificate.'
 
 
 def test_a_second_request_for_information_clears_the_reply_to_the_first(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
     client.patch(
         _application_url(application['id']),
         json={'response_note': 'Attached my certificate.'},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
-    _accept_all_attestations(client, auth_header, email, application['id'])
-    _submit_application(client, auth_header, email, application['id'])
+    _accept_all_attestations(client, pa_auth_header, email, application['id'])
+    _submit_application(client, pa_auth_header, email, application['id'])
 
     _request_information(client, route_db_session, application['id'], 'Sign page 2.')
 
-    shown = _read_application(client, auth_header, email, application['id'])
+    shown = _read_application(client, pa_auth_header, email, application['id'])
     assert (shown['request_note'], shown['response_note']) == ('Sign page 2.', None)
     latest_row = _fetch_application_history(client, route_db_session, application['id'])[-1]
     assert latest_row.removed == {'response_note': 'Attached my certificate.'}
 
 
 def _make_application_ready_to_resubmit(
-    client: TestClient, auth_header: AuthHeaderBuilder, session: AsyncSession, email: str
+    client: TestClient, pa_auth_header: AuthHeaderBuilder, session: AsyncSession, email: str
 ) -> dict:
     """Start and submit a Kansas application, have the state ask for information, and accept every attestation again, so that only the uploads decide whether a resubmission is taken. Return the draft as it was when started."""
-    application = _submit_application_then_request_information(client, auth_header, session, email)
-    _accept_all_attestations(client, auth_header, email, application['id'])
+    application = _submit_application_then_request_information(
+        client, pa_auth_header, session, email
+    )
+    _accept_all_attestations(client, pa_auth_header, email, application['id'])
     return application
 
 
 def test_an_application_waiting_on_information_returns_the_newest_reply_upload_as_its_response_document(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, practitioner = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
     _insert_document_uploaded_by(
         client,
@@ -1209,7 +1221,7 @@ def test_an_application_waiting_on_information_returns_the_newest_reply_upload_a
         scan_status=ScanStatus.PENDING,
     )
 
-    response_document = _read_application(client, auth_header, email, application['id'])[
+    response_document = _read_application(client, pa_auth_header, email, application['id'])[
         'response_document'
     ]
 
@@ -1225,22 +1237,22 @@ def test_an_application_waiting_on_information_returns_the_newest_reply_upload_a
 
 
 def test_an_upload_of_another_kind_is_not_the_response_document(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, practitioner = pa
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
     # The kind of the proof a PA uploads when applying for a privilege.
     _insert_document_uploaded_by(client, route_db_session, practitioner, kind='jurisprudence_proof')
 
-    shown = _read_application(client, auth_header, email, application['id'])
+    shown = _read_application(client, pa_auth_header, email, application['id'])
 
     assert shown['response_document'] is None
 
 
 def test_a_reply_upload_made_before_the_state_asked_is_not_the_response_document(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     """A file left over from an earlier request must not be offered as the reply to this one."""
     email, practitioner = pa
@@ -1248,19 +1260,21 @@ def test_a_reply_upload_made_before_the_state_asked_is_not_the_response_document
         client, route_db_session, practitioner, kind='information_response'
     )
     application = _submit_application_then_request_information(
-        client, auth_header, route_db_session, email
+        client, pa_auth_header, route_db_session, email
     )
 
-    shown = _read_application(client, auth_header, email, application['id'])
+    shown = _read_application(client, pa_auth_header, email, application['id'])
 
     assert shown['response_document'] is None
 
 
 def test_resubmitting_with_the_response_document_attaches_it_and_not_an_older_infected_upload(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, practitioner = pa
-    application = _make_application_ready_to_resubmit(client, auth_header, route_db_session, email)
+    application = _make_application_ready_to_resubmit(
+        client, pa_auth_header, route_db_session, email
+    )
     _insert_document_uploaded_by(
         client,
         route_db_session,
@@ -1277,7 +1291,7 @@ def test_resubmitting_with_the_response_document_attaches_it_and_not_an_older_in
     )
 
     response = _submit_application(
-        client, auth_header, email, application['id'], document_ids=[clean_and_newest_id]
+        client, pa_auth_header, email, application['id'], document_ids=[clean_and_newest_id]
     )
 
     assert response.status_code == 200
@@ -1288,10 +1302,12 @@ def test_resubmitting_with_the_response_document_attaches_it_and_not_an_older_in
 # the PA abandoned. Neither file can ever be sent, so neither may stop the PA resubmitting.
 @pytest.mark.parametrize('scan_status', [ScanStatus.INFECTED, ScanStatus.ERROR])
 def test_resubmitting_without_a_document_succeeds_when_the_scan_refused_the_reply_upload(
-    client, auth_header, route_db_session, pa, scan_status
+    client, pa_auth_header, route_db_session, pa, scan_status
 ):
     email, practitioner = pa
-    application = _make_application_ready_to_resubmit(client, auth_header, route_db_session, email)
+    application = _make_application_ready_to_resubmit(
+        client, pa_auth_header, route_db_session, email
+    )
     _insert_document_uploaded_by(
         client,
         route_db_session,
@@ -1300,7 +1316,7 @@ def test_resubmitting_without_a_document_succeeds_when_the_scan_refused_the_repl
         scan_status=scan_status,
     )
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     resubmitted = response.json()['data']
     assert (response.status_code, resubmitted['status'], resubmitted['documents']) == (
@@ -1311,10 +1327,12 @@ def test_resubmitting_without_a_document_succeeds_when_the_scan_refused_the_repl
 
 
 def test_resubmitting_without_a_document_attaches_none_of_the_pa_s_clean_uploads(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, practitioner = pa
-    application = _make_application_ready_to_resubmit(client, auth_header, route_db_session, email)
+    application = _make_application_ready_to_resubmit(
+        client, pa_auth_header, route_db_session, email
+    )
     _insert_document_uploaded_by(
         client,
         route_db_session,
@@ -1330,7 +1348,7 @@ def test_resubmitting_without_a_document_attaches_none_of_the_pa_s_clean_uploads
         scan_status=ScanStatus.CLEAN,
     )
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     assert (response.status_code, response.json()['data']['documents']) == (200, [])
 
@@ -1342,14 +1360,16 @@ def test_resubmitting_without_a_document_attaches_none_of_the_pa_s_clean_uploads
     ['replaced_by_a_newer_upload', 'of_another_kind', 'uploaded_before_the_state_asked'],
 )
 def test_resubmitting_with_an_upload_that_is_not_the_response_document_returns_404(
-    client, auth_header, route_db_session, pa, refused_document
+    client, pa_auth_header, route_db_session, pa, refused_document
 ):
     email, practitioner = pa
     if refused_document == 'uploaded_before_the_state_asked':
         refused_id = _insert_document_uploaded_by(
             client, route_db_session, practitioner, kind='information_response'
         )
-    application = _make_application_ready_to_resubmit(client, auth_header, route_db_session, email)
+    application = _make_application_ready_to_resubmit(
+        client, pa_auth_header, route_db_session, email
+    )
     if refused_document == 'replaced_by_a_newer_upload':
         refused_id = _insert_document_uploaded_by(
             client, route_db_session, practitioner, kind='information_response'
@@ -1363,7 +1383,7 @@ def test_resubmitting_with_an_upload_that_is_not_the_response_document_returns_4
         )
 
     response = _submit_application(
-        client, auth_header, email, application['id'], document_ids=[refused_id]
+        client, pa_auth_header, email, application['id'], document_ids=[refused_id]
     )
 
     assert (response.status_code, response.json()) == (
@@ -1376,10 +1396,12 @@ def test_resubmitting_with_an_upload_that_is_not_the_response_document_returns_4
 
 
 def test_resubmitting_while_the_response_document_s_scan_is_running_returns_409(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, practitioner = pa
-    application = _make_application_ready_to_resubmit(client, auth_header, route_db_session, email)
+    application = _make_application_ready_to_resubmit(
+        client, pa_auth_header, route_db_session, email
+    )
     document_id = _insert_document_uploaded_by(
         client,
         route_db_session,
@@ -1390,7 +1412,7 @@ def test_resubmitting_while_the_response_document_s_scan_is_running_returns_409(
     )
 
     response = _submit_application(
-        client, auth_header, email, application['id'], document_ids=[document_id]
+        client, pa_auth_header, email, application['id'], document_ids=[document_id]
     )
 
     assert (response.status_code, response.json()) == (
@@ -1404,10 +1426,12 @@ def test_resubmitting_while_the_response_document_s_scan_is_running_returns_409(
 
 @pytest.mark.parametrize('scan_status', [ScanStatus.INFECTED, ScanStatus.ERROR])
 def test_resubmitting_with_a_response_document_the_scan_refused_returns_409(
-    client, auth_header, route_db_session, pa, scan_status
+    client, pa_auth_header, route_db_session, pa, scan_status
 ):
     email, practitioner = pa
-    application = _make_application_ready_to_resubmit(client, auth_header, route_db_session, email)
+    application = _make_application_ready_to_resubmit(
+        client, pa_auth_header, route_db_session, email
+    )
     document_id = _insert_document_uploaded_by(
         client,
         route_db_session,
@@ -1418,7 +1442,7 @@ def test_resubmitting_with_a_response_document_the_scan_refused_returns_409(
     )
 
     response = _submit_application(
-        client, auth_header, email, application['id'], document_ids=[document_id]
+        client, pa_auth_header, email, application['id'], document_ids=[document_id]
     )
 
     assert (response.status_code, response.json()) == (
@@ -1430,15 +1454,15 @@ def test_resubmitting_with_a_response_document_the_scan_refused_returns_409(
     )
 
 
-def test_saving_a_reply_on_a_draft_returns_409(client, auth_header, pa):
+def test_saving_a_reply_on_a_draft_returns_409(client, pa_auth_header, pa):
     """A reply answers a request for information, and the state has made none of a draft."""
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     response = client.patch(
         _application_url(application['id']),
         json={'response_note': 'Hello.'},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()) == (
@@ -1447,12 +1471,12 @@ def test_saving_a_reply_on_a_draft_returns_409(client, auth_header, pa):
     )
 
 
-def test_submitting_a_submitted_application_returns_409(client, auth_header, pa):
+def test_submitting_a_submitted_application_returns_409(client, pa_auth_header, pa):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
-    _submit_application(client, auth_header, email, application['id'])
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
+    _submit_application(client, pa_auth_header, email, application['id'])
 
-    response = _submit_application(client, auth_header, email, application['id'])
+    response = _submit_application(client, pa_auth_header, email, application['id'])
 
     assert (response.status_code, response.json()) == (
         409,
@@ -1463,13 +1487,13 @@ def test_submitting_a_submitted_application_returns_409(client, auth_header, pa)
     )
 
 
-def test_withdrawing_a_submitted_application_returns_it_withdrawn(client, auth_header, pa):
+def test_withdrawing_a_submitted_application_returns_it_withdrawn(client, pa_auth_header, pa):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
-    submitted = _submit_application(client, auth_header, email, application['id']).json()['data']
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
+    submitted = _submit_application(client, pa_auth_header, email, application['id']).json()['data']
 
     response = client.post(
-        f'{_application_url(application["id"])}/withdraw', headers=auth_header(email)
+        f'{_application_url(application["id"])}/withdraw', headers=pa_auth_header(email)
     )
 
     withdrawn = response.json()['data']
@@ -1482,13 +1506,13 @@ def test_withdrawing_a_submitted_application_returns_it_withdrawn(client, auth_h
 
 
 def test_withdrawing_emits_a_withdrawn_event_and_writes_a_history_row(
-    client, auth_header, route_db_session, pa
+    client, pa_auth_header, route_db_session, pa
 ):
     email, _ = pa
-    application = _start_application_with_accepted_attestations(client, auth_header, email)
-    _submit_application(client, auth_header, email, application['id'])
+    application = _start_application_with_accepted_attestations(client, pa_auth_header, email)
+    _submit_application(client, pa_auth_header, email, application['id'])
 
-    client.post(f'{_application_url(application["id"])}/withdraw', headers=auth_header(email))
+    client.post(f'{_application_url(application["id"])}/withdraw', headers=pa_auth_header(email))
 
     assert _fetch_application_event_types(client, route_db_session, application['id']) == [
         EventType.APPLICATION_SUBMITTED,
@@ -1498,13 +1522,13 @@ def test_withdrawing_emits_a_withdrawn_event_and_writes_a_history_row(
     assert _get_updated_fields(latest_row)['status'] == 'withdrawn'
 
 
-def test_withdrawing_a_draft_returns_409(client, auth_header, pa):
+def test_withdrawing_a_draft_returns_409(client, pa_auth_header, pa):
     """A draft has not been sent to a state, so there is nothing to withdraw."""
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     response = client.post(
-        f'{_application_url(application["id"])}/withdraw', headers=auth_header(email)
+        f'{_application_url(application["id"])}/withdraw', headers=pa_auth_header(email)
     )
 
     assert (response.status_code, response.json()) == (
@@ -1516,14 +1540,14 @@ def test_withdrawing_a_draft_returns_409(client, auth_header, pa):
     )
 
 
-def test_license_expiry_rejects_nondate_string(client, auth_header, pa):
+def test_license_expiry_rejects_nondate_string(client, pa_auth_header, pa):
     email, _ = pa
-    application = _start_application(client, auth_header, email, 'KS')
+    application = _start_application(client, pa_auth_header, email, 'KS')
 
     response = client.patch(
         _application_url(application['id']),
         json={'claimed_license_expires_on': 'soon'},
-        headers=auth_header(email),
+        headers=pa_auth_header(email),
     )
 
     assert (response.status_code, response.json()) == (

@@ -13,10 +13,10 @@ Outside PROD, every email's subject starts with the environment, such as `[DEV]`
 ## Recipients
 
 - **The PA**: their correspondence email (Rule 4 §4.3(c)(8)), or their sign-in email when they gave none. The address is copied when the email is queued.
-- **A state**: the addresses in `state_contacts` for that state and a purpose: `applications` (as state of qualifying license), `privileges` (as remote state), or `discipline`. A state with no contact for a purpose gets no email for it.
+- **A state**: the addresses in `state_contacts` for that state and a purpose: `applications` (as state of qualifying license), `privileges` (as remote state), or `discipline`. A state with no contact for a purpose gets no email for it. Its `administrator` contact gets none.
 - **The Commission**: `COMMISSION_OPS_EMAIL`. The Commission has not yet chosen the mailbox; while the setting is empty, the Commission gets no email.
 
-Email to states and the Commission never names the practitioner: it says what happened and links to sign-in, where the reader sees only the records their permissions allow. Email to the PA never carries a state's information-request note or anything about SII (ML §8.C).
+Email to states and the Commission does not name the practitioner: it says what happened and links to sign-in, where the reader sees only the records their permissions allow. The one exception is the email telling a state of a new application, which names the PA and links to the application so staff open the right one. It goes only to the addresses that state named for applications. Email to the PA never carries a state's information-request note or anything about SII (ML §8.C).
 
 ## Catalogue
 
@@ -25,10 +25,10 @@ Handlers live in `licensing_api/notifications/` and are registered in `licensing
 | Event | Handler | PA | State | Commission |
 |---|---|---|---|---|
 | `practitioner.registered` | `send_welcome` | `welcome` | | |
-| `application.submitted` | `send_application_submitted` | `application_submitted` | SQL `applications`: `application_submitted_state` | |
+| `application.submitted` | `send_application_submitted` | `application_submitted` | SQL `applications`: `application_submitted_state` (names the PA and links to the application) | |
 | `application.info_requested` | `send_application_info_requested` | `application_info_requested` (a link, never the note) | | |
 | `application.resubmitted` | `send_application_resubmitted` | | SQL `applications`: `application_resubmitted_state` | |
-| `application.eligible` / `.denied` | `send_application_decided` | `application_eligible` / `application_denied` (reason and appeal route) | | `application_decided_commission` |
+| `application.eligible` / `.denied` | `send_application_decided` | `application_eligible` (how applying for privileges works) / `application_denied` (reason and appeal route) | | `application_decided_commission` |
 | `application.withdrawn` | `send_application_withdrawn` | `application_withdrawn` | SQL `applications`: `application_withdrawn_state` | |
 | `application.eligibility_withdrawn` | `send_eligibility_withdrawn` | `application_eligibility_withdrawn` | `privileges` of each remote state where the PA's privilege is active or was deactivated for this: `application_eligibility_withdrawn_state` | |
 | `privilege.requested` | `send_privilege_requested` | `privilege_requested` (receipt) | RS `privileges`: `privilege_requested_state` | |
@@ -41,7 +41,7 @@ Handlers live in `licensing_api/notifications/` and are registered in `licensing
 | `adverse_action.reported` / `.lifted` | `send_adverse_action` | `adverse_action_reported` / `_lifted` | `discipline` of every other state where the PA holds a license or privilege: `adverse_action_reported_staff` / `_lifted_staff` | same template (Rule 5 §5.6(b)) |
 | `sii.flagged` / `.closed` | `send_sii` | never (ML §8.C) | `discipline` of every other state where the PA holds a license or privilege: `sii_flagged_state` / `sii_closed_state` | |
 
-`practitioner.profile_changed` and `practitioner.email_change_requested` send no notification: other code acts on them, to copy a profile change to the records that hold it and to verify a new email address. `tests/test_event_catalogue.py` fails when an event type has neither a handler nor a named owner, or no test.
+`practitioner.profile_changed` and `practitioner.email_change_requested` send no notification: other code acts on them, to copy a profile change to the records that hold it and to verify a new email address. `qualifying_license.recorded` and `qualifying_license.renewed` send none either: the PA's dashboard reads the license itself. They are emitted so that renewal and discipline handling can react to a license change without reading its history. `state.configured`, `state.went_live`, and `compact.fee_set` send none: the settings pages read the configuration itself. `tests/test_event_catalogue.py` fails when an event type has neither a handler nor a named owner, or no test.
 
 Each handler's handler name is `notifications.<handler>`, which keys its delivery rows and must not change while they exist ([data model](data-model.md#domain_events-and-domain_event_deliveries)).
 

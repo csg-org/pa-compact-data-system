@@ -16,23 +16,7 @@ from fastapi.routing import RouteContext
 
 from licensing_api.context import get_current_user
 from licensing_api.errors import AppError, ErrorCode
-from licensing_api.repo.user import User
-
-
-class Role(StrEnum):
-    """A user's role, stored in ``users.role``. Routes check the permissions a role grants, not the role itself."""
-
-    # A PA. Manages their own profile, applications, payments, and privileges.
-    LICENSEE = 'licensee'
-    # A state licensing board employee, tied to one state. What they may do there comes from
-    # their per-state grants.
-    STATE_STAFF = 'state_staff'
-    # State staff who also manage their own state's users and settings (fees, proofs, contacts).
-    STATE_ADMIN = 'state_admin'
-    # Commission staff. Read every state, configure the compact, and override a privilege.
-    COMPACT_ADMIN = 'compact_admin'
-    # System operator: whoever runs the system for the Commission.
-    ADMIN = 'admin'
+from licensing_api.repo.user import Role, User
 
 
 class Permission(StrEnum):
@@ -43,7 +27,8 @@ class Permission(StrEnum):
     MANAGE_OWN_RECORD = 'manage_own_record'
     # See the non-private fields of practitioners, licenses, and privileges. Every staff role has it.
     READ_GENERAL = 'read_general'
-    # Configure the compact: fees, which states are live, report lists, privilege overrides.
+    # Configure the compact: fees, each state's membership, settings, and going live, report lists,
+    # privilege overrides.
     COMPACT_ADMIN = 'compact_admin'
     # Operate the system: the /admin routes. Only the admin role holds it.
     SYSTEM_ADMIN = 'system_admin'
@@ -58,8 +43,9 @@ class Permission(StrEnum):
     ADMIN = 'admin'
 
 
-# What each role may do everywhere. Commission roles can read any state's records but write none
-# (constitution Principle VII); a state's writes come only from a per-state grant.
+# What each role may do everywhere. Commission roles can read any state's records but change none,
+# since a state's licenses, decisions, privileges, and adverse actions change only through a
+# per-state grant (constitution Principle VII). COMPACT_ADMIN still lets them configure any state.
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
     Role.LICENSEE: frozenset({Permission.MANAGE_OWN_RECORD}),
     Role.STATE_STAFF: frozenset({Permission.READ_GENERAL}),
@@ -75,6 +61,25 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.SYSTEM_ADMIN,
         }
     ),
+}
+
+
+# The key in users.permissions that holds a Commission user's grants (ADR-0021). The key is
+# not a state code, so a grant under it gives no access to any one state's routes.
+COMMISSION_KEY = '*'
+
+_STATE_GRANTABLE_PERMISSIONS = frozenset(
+    {Permission.READ_PRIVATE, Permission.READ_SSN, Permission.WRITE, Permission.ADMIN}
+)
+
+# What each role may be granted: staff per state, a compact_admin under COMMISSION_KEY. Any other
+# grant matches nothing, so a bad value in users.permissions denies rather than escalates.
+GRANTABLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
+    Role.LICENSEE: frozenset(),
+    Role.STATE_STAFF: _STATE_GRANTABLE_PERMISSIONS,
+    Role.STATE_ADMIN: _STATE_GRANTABLE_PERMISSIONS,
+    Role.COMPACT_ADMIN: frozenset({Permission.READ_SSN}),
+    Role.ADMIN: frozenset(),
 }
 
 
@@ -96,10 +101,29 @@ _ROUTE_ACCESS_ATTRIBUTE = '__route_access__'
 def get_held_permissions(user: User, state_code: str | None) -> frozenset[str]:
     """Return every permission ``user`` holds in ``state_code``: their role's permissions plus their grants in that state.
 
-    A grant naming no ``Permission`` matches nothing, so a bad value in ``users.permissions`` denies.
+    When ``state_code`` is None, the grants are the ones held under ``COMMISSION_KEY``.
     """
-    granted = user.permissions.get(state_code.upper(), []) if state_code else []
-    return ROLE_PERMISSIONS[Role(user.role)] | frozenset(granted)
+    key = COMMISSION_KEY if state_code is None else state_code.upper()
+    return ROLE_PERMISSIONS[Role(user.role)] | _get_granted_permissions(user, key)
+
+
+def has_standing_in_state(user: User, state_code: str) -> bool:
+    """Return whether ``user`` may act in ``state_code``: it is the state they work for, or they hold a grant there (ADR-0021)."""
+    state_code = state_code.upper()
+    if state_code == COMMISSION_KEY:
+        return False
+    return state_code == user.state_code or bool(_get_granted_permissions(user, state_code))
+
+
+def _get_granted_permissions(user: User, key: str) -> frozenset[Permission]:
+    """Return the permissions ``user`` was granted under ``key`` in ``users.permissions``, less any their role may not be granted.
+
+    State staff hold grants under state codes. Commission users, who have no state, hold
+    theirs under ``COMMISSION_KEY``.
+    """
+    if (key == COMMISSION_KEY) != (user.state_code is None):
+        return frozenset()
+    return GRANTABLE_PERMISSIONS[Role(user.role)] & frozenset(user.permissions.get(key, []))
 
 
 def require(permission: Permission | None = None, *, state_param: str | None = None) -> Any:
@@ -107,19 +131,23 @@ def require(permission: Permission | None = None, *, state_param: str | None = N
 
     The dependency gives the route the caller's ``User``, and answers 403 to anyone else.
     The permission is checked in one state: the state in the path parameter named
-    ``state_param``, or else the caller's own ``state_code``. With no ``permission``, any
-    active user passes. This decides only whether the caller may use the route; the route's
-    own query decides which rows they see (constitution Principle II).
+    ``state_param``, where the caller must also work or hold a grant, or else the caller's own
+    ``state_code``. With no ``permission``, any active user passes. This decides only whether
+    the caller may use the route; the route's own query decides which rows they see
+    (constitution Principle II).
     """
     access = RouteAccess(signed_in=True, permission=permission, state_param=state_param)
 
     async def check_caller_access(
         request: Request, user: Annotated[User, Depends(get_current_user)]
     ) -> User:
-        if permission is None:
-            return user
-        state = request.path_params.get(state_param) if state_param else user.state_code
-        if permission not in get_held_permissions(user, state):
+        if state_param is None:
+            state = user.state_code
+        else:
+            state = request.path_params[state_param]
+            if not has_standing_in_state(user, state):
+                raise AppError(403, ErrorCode.Forbidden, [f'You have no access to {state}'])
+        if permission is not None and permission not in get_held_permissions(user, state):
             raise AppError(403, ErrorCode.Forbidden, [f'You need the {permission} permission'])
         return user
 

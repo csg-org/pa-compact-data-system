@@ -1,0 +1,83 @@
+import {
+  SummaryBox,
+  SummaryBoxContent,
+  SummaryBoxHeading,
+} from "@trussworks/react-uswds";
+import { useTranslation } from "react-i18next";
+
+import type { RecordApplication } from "src/lib/practitionerRecord";
+import { formatDate } from "src/lib/dates";
+
+/** Returns the lines under the heading of the summary of the application of the PA called `name`: what the decision rests on, or where an undecided application stands. Each is left out when the record lacks what it says. */
+function useSummaryLines(
+  name: string,
+  application: RecordApplication,
+  decidingStateName: string,
+): string[] {
+  const { t } = useTranslation("review");
+  // Null while the application is undecided.
+  const decidedByAndDate = application.decided_at
+    ? {
+        by: application.decided_by,
+        date: formatDate(application.decided_at),
+      }
+    : null;
+  if (application.status === "eligible") {
+    return [
+      t("record.summary.stateOfLicense", { state: decidingStateName, name }),
+      application.license_number &&
+        application.license_expires_on &&
+        t("record.summary.license", {
+          number: application.license_number,
+          date: formatDate(application.license_expires_on),
+        }),
+      decidedByAndDate && t("record.summary.verified", decidedByAndDate),
+      application.background_check_completed_on &&
+        t("record.summary.backgroundCheck", {
+          date: formatDate(application.background_check_completed_on),
+        }),
+    ].filter((line) => typeof line === "string");
+  }
+  if (application.status === "denied") {
+    return [
+      decidedByAndDate && t("record.summary.decided", decidedByAndDate),
+      application.denial_reason &&
+        t("record.summary.reason", { reason: application.denial_reason }),
+      t("record.summary.appeal", { name, state: decidingStateName }),
+    ].filter((line) => typeof line === "string");
+  }
+  return [
+    t("record.summary.applied", {
+      state: decidingStateName,
+      date: formatDate(application.opened_at),
+    }),
+  ];
+}
+
+/** The box at the top of a PA's record: where their latest application stands, and what the decision on it rests on. */
+export default function RecordSummary({
+  name,
+  application,
+  decidingStateName,
+}: {
+  name: string;
+  application: RecordApplication;
+  decidingStateName: string;
+}) {
+  const { t } = useTranslation("review");
+  const lines = useSummaryLines(name, application, decidingStateName);
+  return (
+    <SummaryBox>
+      <SummaryBoxHeading headingLevel="h2">
+        {t(`record.summary.heading.${application.status}`)}
+      </SummaryBoxHeading>
+      <SummaryBoxContent>
+        {lines.map((line) => (
+          <p key={line} className="margin-y-0">
+            {line}
+          </p>
+        ))}
+      </SummaryBoxContent>
+    </SummaryBox>
+  );
+}

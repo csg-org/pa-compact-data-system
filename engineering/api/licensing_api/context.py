@@ -14,10 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
 from licensing_api.auth import AuthClaims, get_auth_claims
+from licensing_api.config import UserPool
 from licensing_api.dependencies import get_db_session
 from licensing_api.errors import AppError, ErrorCode
+from licensing_api.practitioners import register_practitioner
 from licensing_api.repo.user import (
     SYSTEM_USER_EMAIL,
+    Role,
     User,
     get_user_by_email,
     get_user_by_public_id,
@@ -37,6 +40,7 @@ class ChangeContext:
 
 
 async def get_current_user(
+    request: Request,
     claims: Annotated[AuthClaims, Depends(get_auth_claims)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> User:
@@ -51,19 +55,52 @@ async def get_current_user(
     token's ``sub`` is saved on it. A row is matched by email only while it has no ``sub``: a
     row that already has a different ``sub`` belongs to a different Cognito account with the
     same email, so the caller is refused.
+
+    The pool that issued the token limits the role: a PA-pool account is always a PA, and a
+    staff-pool account never is. A PA signing in for the first time with no row gets one. A
+    token whose pool does not match the user's role is refused as if no user matched, so the
+    answer does not say the email has an account in the other pool.
     FastAPI runs this once per request, however many dependencies ask for it.
     """
     user = await get_user_by_public_id(session, claims.sub)
     if user is None:
-        user = await get_user_by_email(session, claims.email)
-        if user is None or user.public_id is not None:
-            raise AppError(403, ErrorCode.UserNotFound, ['User not found'])
-        if user.is_active:
-            user.public_id = claims.sub
-            await session.commit()
+        user = await _get_user_at_first_sign_in(request, claims, session)
+    if not _role_matches_pool(user, claims.pool):
+        raise _build_user_not_found_error()
     if not user.is_active:
         raise AppError(403, ErrorCode.UserInactive, ['User is inactive'])
     return user
+
+
+async def _get_user_at_first_sign_in(
+    request: Request, claims: AuthClaims, session: AsyncSession
+) -> User:
+    """Return the user for a token whose ``sub`` no user has yet.
+
+    That is the user with the token's email and no ``sub``, who is linked to the token's account
+    now, or, for a token from the PA pool with no such user, a new PA. Raises a 403 ``AppError``
+    when neither applies.
+    """
+    user = await get_user_by_email(session, claims.email)
+    if user is None and claims.pool is UserPool.PA:
+        ctx = await get_system_context(session, get_request_id(request))
+        return await register_practitioner(session, ctx, claims)
+    if user is None or user.public_id is not None or not _role_matches_pool(user, claims.pool):
+        raise _build_user_not_found_error()
+    if user.is_active:
+        user.public_id = claims.sub
+        await session.commit()
+    return user
+
+
+def _role_matches_pool(user: User, pool: UserPool) -> bool:
+    """Return whether ``user`` is a PA and ``pool`` the PA pool, or ``user`` is staff and ``pool`` the staff pool."""
+    return (user.role == Role.LICENSEE) == (pool is UserPool.PA)
+
+
+def _build_user_not_found_error() -> AppError:
+    """Build the 403 that every token with no user it may sign in as is answered with."""
+    return AppError(403, ErrorCode.UserNotFound, ['User not found'])
 
 
 async def get_change_context(

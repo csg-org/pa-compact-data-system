@@ -33,14 +33,14 @@ const getCardHeadingsAndLinks = () =>
   });
 
 describe("the home page", () => {
-  it("offers a signed-out visitor both sign-ins and the lookup", async () => {
+  it("offers a signed-out visitor the PA sign-in, the staff sign-in, and the lookup", async () => {
     const { container } = renderHomePage();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "PA Compact" }),
     ).toBeInTheDocument();
     expect(getCardHeadingsAndLinks()).toEqual([
-      ["PAs", "Sign in as a PA", "/login"],
+      ["PAs", "Sign in or create an account", "/pa/create-account"],
       ["State and Commission staff", "Sign in as staff", "/login"],
       ["Look up a Compact Privilege", "Look up a PA", "/verify"],
     ]);
@@ -67,7 +67,7 @@ describe("the home page", () => {
       renderHomePage(permissions);
 
       expect(getCardHeadingsAndLinks().map(([, , href]) => href)).toEqual([
-        "/login",
+        "/pa/create-account",
         "/dashboard",
         "/verify",
       ]);
@@ -78,7 +78,7 @@ describe("the home page", () => {
     renderHomePage([]);
 
     expect(getCardHeadingsAndLinks().map(([, action]) => action)).toEqual([
-      "Sign in as a PA",
+      "Sign in or create an account",
       "Sign in as staff",
       "Look up a PA",
     ]);

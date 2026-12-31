@@ -40,14 +40,14 @@ from licensing_api.repo.privilege_request import PrivilegeRequest, PrivilegeRequ
 from licensing_api.repo.qualifying_license import LicenseStatus, QualifyingLicense
 from licensing_api.repo.sii_report import SiiReport
 from licensing_api.repo.state import State
-from licensing_api.repo.state_contact import ContactPurpose, StateContact
+from licensing_api.repo.state_contact import EMAIL_LIST_PURPOSES, ContactPurpose, StateContact
 from licensing_api.repo.status import LicenseComputedStatus, PrivilegeComputedStatus
 from licensing_api.repo.user import User
 
 LIVE_STATES = ('KS', 'OK', 'MO', 'CO')
 # The four outcomes of the v_compact_eligibility view (ML §4.A.8).
 ELIGIBILITY_OUTCOMES = ('not_barred', 'barred', 'barred_until', 'bar_ended')
-# State staff who sign in through the Cognito mock (engineering/mocks/cognito/db/local_licensing.json):
+# State staff who sign in through the Cognito mock (engineering/mocks/cognito/users.json):
 # each one's email, given name, family name, role, state, and the permissions granted in that state.
 STAFF_USERS = (
     ('kansas.staff@demo.example', 'Kim', 'Kansas', 'state_staff', 'KS', ['read_private', 'write']),
@@ -103,6 +103,9 @@ class _DemoBuilder:
         self.today = today
         self.expected: list[ExpectedStatus] = []
         self._licenses = 0
+        # The user ID of each state's staff member, by state code. They record the steps only a
+        # state takes, such as a withdrawal.
+        self.state_staff_user_ids: dict[str, int] = {}
 
     def day_from_today(self, offset: int) -> date:
         """Return the date ``offset`` days after today, or before it when ``offset`` is negative."""
@@ -235,9 +238,15 @@ class _DemoBuilder:
             before = None if step == ApplicationStatus.SUBMITTED else history.snapshot_entity(row)
             for name, value in {'status': step, **fields}.items():
                 setattr(row, name, value)
+            # The state withdraws an incomplete application; the system user records every other step.
+            ctx = (
+                ChangeContext(self.state_staff_user_ids[row.sql_state_code], self.ctx.request_id)
+                if step == ApplicationStatus.WITHDRAWN
+                else self.ctx
+            )
             await history.write_history(
                 self.session,
-                self.ctx,
+                ctx,
                 row,
                 before=before,
                 effective_at=self.datetime_from_today(offset),
@@ -262,13 +271,15 @@ class _DemoBuilder:
         """
         if status == ApplicationStatus.DRAFT:
             return []
+        # A withdrawn application was sent earlier, so its 60 days ran out before the state withdrew it.
+        opened = -75 if status == ApplicationStatus.WITHDRAWN else -60
         submitted = (
             ApplicationStatus.SUBMITTED,
-            -60,
+            opened,
             {
-                'opened_at': self.datetime_from_today(-60),
+                'opened_at': self.datetime_from_today(opened),
                 'sworn_name': f'{practitioner.legal_first_name} {practitioner.legal_last_name}',
-                'sworn_at': self.datetime_from_today(-60),
+                'sworn_at': self.datetime_from_today(opened),
             },
         )
         eligible = (
@@ -305,7 +316,12 @@ class _DemoBuilder:
                 )
             ],
             ApplicationStatus.WITHDRAWN: [
-                (ApplicationStatus.WITHDRAWN, -50, {'withdrawn_at': self.datetime_from_today(-50)})
+                (
+                    ApplicationStatus.INFO_REQUESTED,
+                    -70,
+                    {'request_note': 'Upload your NCCPA certificate.'},
+                ),
+                (ApplicationStatus.WITHDRAWN, -14, {'withdrawn_at': self.datetime_from_today(-14)}),
             ],
             ApplicationStatus.ELIGIBLE: [eligible],
             ApplicationStatus.ELIGIBILITY_WITHDRAWN: [
@@ -502,24 +518,10 @@ async def _seed_compact_configuration(demo: _DemoBuilder) -> None:
             demo.day_from_today(-365),
             True,
         )
+        state.can_be_sql = True
         state.updated_by = demo.ctx.user_id
         await history.write_history(demo.session, demo.ctx, state, before=before)
-        fee = Fee(
-            state_code=code,
-            fee_type=FeeType.PRIVILEGE,
-            amount_cents=10000,
-            effective_from=demo.day_from_today(-365),
-            created_by=demo.ctx.user_id,
-        )
-        await demo.add_with_history(fee)
-        for purpose in ContactPurpose:
-            contact = StateContact(
-                state_code=code,
-                purpose=purpose,
-                email=f'{code.lower()}-{purpose}@demo.example',
-                created_by=demo.ctx.user_id,
-            )
-            await demo.add_with_history(contact)
+        await _seed_fee_and_contacts(demo, state)
     commission_fee = Fee(
         fee_type=FeeType.PARTICIPATION,
         amount_cents=5000,
@@ -528,7 +530,38 @@ async def _seed_compact_configuration(demo: _DemoBuilder) -> None:
     )
     await demo.add_with_history(commission_fee)
     for email, given, family, role, state_code, grants in STAFF_USERS:
-        await demo.add_user(email, given, family, role, state_code, **{state_code: grants})
+        user = await demo.add_user(email, given, family, role, state_code, **{state_code: grants})
+        if role == 'state_staff':
+            demo.state_staff_user_ids[state_code] = user.id
+
+
+async def _seed_fee_and_contacts(demo: _DemoBuilder, state: State) -> None:
+    """Add a live state's privilege fee, email lists, and administrator contact, which its settings pages and notifications read."""
+    fee = Fee(
+        state_code=state.code,
+        fee_type=FeeType.PRIVILEGE,
+        amount_cents=10000,
+        effective_from=demo.day_from_today(-365),
+        created_by=demo.ctx.user_id,
+    )
+    await demo.add_with_history(fee)
+    for purpose in EMAIL_LIST_PURPOSES:
+        contact = StateContact(
+            state_code=state.code,
+            purpose=purpose,
+            email=f'{state.code.lower()}-{purpose}@demo.example',
+            created_by=demo.ctx.user_id,
+        )
+        await demo.add_with_history(contact)
+    administrator = StateContact(
+        state_code=state.code,
+        purpose=ContactPurpose.ADMINISTRATOR,
+        email=f'{state.code.lower()}-licensing@demo.example',
+        name=f'{state.name} Licensing',
+        phone='555-0100',
+        created_by=demo.ctx.user_id,
+    )
+    await demo.add_with_history(administrator)
 
 
 async def _seed_applications(demo: _DemoBuilder) -> None:
@@ -541,6 +574,13 @@ async def _seed_applications(demo: _DemoBuilder) -> None:
     sam = await demo.add_practitioner('Sam', 'Submitted')
     await demo.add_application(
         sam, ApplicationStatus.SUBMITTED, await demo.add_license(sam, active)
+    )
+
+    # Rae's application is the one the end-to-end test of a state's review decides
+    # (engineering/e2e/tests/eligibility-review.spec.ts), so no other test reads it.
+    rae = await demo.add_practitioner('Rae', 'Review')
+    await demo.add_application(
+        rae, ApplicationStatus.SUBMITTED, await demo.add_license(rae, active)
     )
 
     ira = await demo.add_practitioner('Ira', 'Info')

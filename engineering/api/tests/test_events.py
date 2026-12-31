@@ -40,13 +40,20 @@ _SHIPPED_EVENT_TYPES = frozenset(
         'privilege.deactivated',
         'privilege.expiring',
         'privilege.expired',
+        'qualifying_license.recorded',
         'qualifying_license.status_changed',
+        'qualifying_license.renewed',
         'adverse_action.reported',
         'adverse_action.lifted',
         'sii.flagged',
         'sii.closed',
         'document.uploaded',
         'document.scanned',
+        'state.configured',
+        'state.went_live',
+        'compact.fee_set',
+        'user.invited',
+        'user.mfa_reset',
     }
 )
 # Event types that have been removed from EventType by the steps in "Renaming or removing an

@@ -33,6 +33,31 @@
         "title": "AcceptedAttestation",
         "type": "object"
       },
+      "AcceptedStatementOut": {
+        "description": "A statement the PA agreed to, with the words they agreed to.",
+        "properties": {
+          "accepted_at": {
+            "format": "date-time",
+            "title": "Accepted At",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text",
+          "accepted_at"
+        ],
+        "title": "AcceptedStatementOut",
+        "type": "object"
+      },
       "Action": {
         "description": "The primary action, and when it is unavailable, every reason why.",
         "properties": {
@@ -67,6 +92,355 @@
         ],
         "title": "ActionKind",
         "type": "string"
+      },
+      "AdministratorIn": {
+        "additionalProperties": false,
+        "description": "The state's contact for other member states and the Commission.",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ],
+        "title": "AdministratorIn",
+        "type": "object"
+      },
+      "AdministratorOut": {
+        "description": "A state's contact for other member states and the Commission.",
+        "examples": [
+          {
+            "email": "licensing@ks.example",
+            "name": "Kai Kansas",
+            "phone": "555-0100"
+          }
+        ],
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone"
+        ],
+        "title": "AdministratorOut",
+        "type": "object"
+      },
+      "ApplicationCaseOut": {
+        "description": "One application as the staff reviewing it see it.\n\n``certification`` is null until NCCPA has been asked, which happens shortly after the PA\nsubmits, and stays null for a PA who gave no certification number.\n``information_requests`` is newest first. ``answer_by_if_asked`` is the last day the state\nmust have the PA's answer if it asks for information: 60 days from the day the state received\nthe application, however often it asks (Rule 3 \u00a73.7(a)(1)). ``may_review`` says whether the caller may ask\nfor information or record a decision now: they hold ``write`` and the application is submitted.\n``may_find_eligible`` says whether that decision may be eligible, which also needs a license\nto link to the PA: the state's record, or one FSMB reported, under the number the PA gave.\n``denial_reasons`` are the reasons to choose from for a decision of not eligible.",
+        "examples": [
+          {
+            "age_days": 6,
+            "answer_by_if_asked": "2026-12-13",
+            "certification": {
+              "certified_on": "2015-09-01",
+              "expires_on": "2027-12-31",
+              "fetched_at": "2026-10-14T15:04:09Z",
+              "last_name_differs": false,
+              "outcome": "found",
+              "status": "Certified"
+            },
+            "days_left": null,
+            "decided_at": null,
+            "denial_reasons": [
+              {
+                "code": "nccpa_not_current",
+                "label": "Does not hold current NCCPA certification"
+              }
+            ],
+            "earlier_denial": null,
+            "id": "3d7e2a91-6b0c-4f58-a2e4-9c1b8f0d5e36",
+            "information_requests": [],
+            "license": {
+              "claimed_expires_on": "2027-06-30",
+              "claimed_number": "PA-000123",
+              "expiry_matches": true,
+              "fsmb": {
+                "as_of": "2026-10-01T12:00:00Z",
+                "fetched_at": "2026-10-14T15:04:09Z",
+                "licenses": [
+                  {
+                    "expires_on": "2027-06-30",
+                    "expiry_matches": true,
+                    "issued_on": "2021-07-01",
+                    "license_number": "PA-000123",
+                    "license_type": "Full",
+                    "number_matches": true,
+                    "reported_on": "2026-09-15",
+                    "status": "Active"
+                  }
+                ],
+                "outcome": "found"
+              },
+              "number_matches": true,
+              "on_record": {
+                "as_of": "2026-10-12T09:00:00Z",
+                "expires_on": "2027-06-30",
+                "is_unrestricted": true,
+                "issued_on": "2021-07-01",
+                "license_number": "PA-000123",
+                "source": "manual",
+                "status": "active"
+              },
+              "on_record_belongs_to_another_pa": false
+            },
+            "may_find_eligible": true,
+            "may_review": true,
+            "name": "Jordan Sample",
+            "opened_at": "2026-10-14T15:04:05Z",
+            "personal": {
+              "correspondence_email": "jordan@sample-pa.example",
+              "date_of_birth": "1988-03-14",
+              "legal_name": "Jordan Alex Sample",
+              "nccpa_certification_number": "1234567",
+              "other_names": [],
+              "pa_program_graduation_year": 2015,
+              "pa_program_name": "Sample University PA program",
+              "residence_city": "Sample City",
+              "residence_line1": "100 Sample Street",
+              "residence_postal_code": "66002",
+              "residence_region": "KS"
+            },
+            "practitioner_id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+            "requested_at": null,
+            "resubmit_by": null,
+            "statements": [
+              {
+                "accepted_at": "2026-10-14T15:04:05Z",
+                "code": "truthfulness",
+                "text": "I attest that the information in this application is true and accurate."
+              }
+            ],
+            "status": "submitted",
+            "sworn_at": "2026-10-14T15:04:05Z",
+            "sworn_name": "Jordan Alex Sample"
+          }
+        ],
+        "properties": {
+          "age_days": {
+            "title": "Age Days",
+            "type": "integer"
+          },
+          "answer_by_if_asked": {
+            "format": "date",
+            "title": "Answer By If Asked",
+            "type": "string"
+          },
+          "certification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertificationLookupOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "denial_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/DenialReasonOut"
+            },
+            "title": "Denial Reasons",
+            "type": "array"
+          },
+          "earlier_denial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarlierDenialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "information_requests": {
+            "items": {
+              "$ref": "#/components/schemas/InformationRequestOut"
+            },
+            "title": "Information Requests",
+            "type": "array"
+          },
+          "license": {
+            "$ref": "#/components/schemas/LicenseComparisonOut"
+          },
+          "may_find_eligible": {
+            "title": "May Find Eligible",
+            "type": "boolean"
+          },
+          "may_review": {
+            "title": "May Review",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "personal": {
+            "$ref": "#/components/schemas/PersonalInformationOut"
+          },
+          "practitioner_id": {
+            "format": "uuid",
+            "title": "Practitioner Id",
+            "type": "string"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "resubmit_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resubmit By"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/AcceptedStatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "sworn_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sworn At"
+          },
+          "sworn_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sworn Name"
+          }
+        },
+        "required": [
+          "id",
+          "practitioner_id",
+          "name",
+          "status",
+          "opened_at",
+          "age_days",
+          "requested_at",
+          "resubmit_by",
+          "days_left",
+          "decided_at",
+          "license",
+          "personal",
+          "certification",
+          "statements",
+          "sworn_name",
+          "sworn_at",
+          "information_requests",
+          "earlier_denial",
+          "answer_by_if_asked",
+          "may_review",
+          "may_find_eligible",
+          "denial_reasons"
+        ],
+        "title": "ApplicationCaseOut",
+        "type": "object"
       },
       "ApplicationCreate": {
         "additionalProperties": false,
@@ -322,6 +696,112 @@
         "title": "ApplicationOut",
         "type": "object"
       },
+      "ApplicationRowOut": {
+        "description": "One application in a state's list.\n\n``age_days`` counts from the day the state received it. While the application waits on the\nPA, ``requested_at`` is when the state asked, ``resubmit_by`` the last day it must have the\nanswer (Rule 3 \u00a73.7(a)(1)), and ``days_left`` the days until then; all three are null otherwise.",
+        "examples": [
+          {
+            "age_days": 6,
+            "days_left": null,
+            "decided_at": null,
+            "id": "3d7e2a91-6b0c-4f58-a2e4-9c1b8f0d5e36",
+            "name": "Jordan Sample",
+            "opened_at": "2026-10-14T15:04:05Z",
+            "practitioner_id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+            "requested_at": null,
+            "resubmit_by": null,
+            "status": "submitted"
+          }
+        ],
+        "properties": {
+          "age_days": {
+            "title": "Age Days",
+            "type": "integer"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "practitioner_id": {
+            "format": "uuid",
+            "title": "Practitioner Id",
+            "type": "string"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "resubmit_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resubmit By"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          }
+        },
+        "required": [
+          "id",
+          "practitioner_id",
+          "name",
+          "status",
+          "opened_at",
+          "age_days",
+          "requested_at",
+          "resubmit_by",
+          "days_left",
+          "decided_at"
+        ],
+        "title": "ApplicationRowOut",
+        "type": "object"
+      },
       "ApplicationStatus": {
         "description": "The participation application's states.",
         "enum": [
@@ -454,7 +934,7 @@
                 "type": "null"
               }
             ],
-            "description": "While information is requested, the last day the state must have it",
+            "description": "The last day the state must have the information it asked for: while the request is open, or after the state withdrew the application because the request went unanswered",
             "title": "Resubmit By"
           },
           "sql_state_code": {
@@ -762,6 +1242,262 @@
         "title": "AuditEntryOut",
         "type": "object"
       },
+      "CertificationLookupOut": {
+        "description": "What NCCPA last answered about the certification number the PA gave.\n\n``outcome`` is ``found``, ``no_match`` when NCCPA has no such PA, or ``failed`` when NCCPA\ncould not be asked. The status and dates are null unless it is ``found``, and NCCPA leaves\nthe dates out for some PAs. ``last_name_differs`` says NCCPA's last name for the PA is not\nthe one the PA gave, compared without regard to capitals or surrounding spaces.",
+        "properties": {
+          "certified_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certified On"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "fetched_at": {
+            "format": "date-time",
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "last_name_differs": {
+            "title": "Last Name Differs",
+            "type": "boolean"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LookupOutcome"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertificationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "outcome",
+          "fetched_at",
+          "status",
+          "certified_on",
+          "expires_on",
+          "last_name_differs"
+        ],
+        "title": "CertificationLookupOut",
+        "type": "object"
+      },
+      "CertificationStatus": {
+        "description": "A PA's certification status. NCCPA's OpenAPI document lists these values in the description of its 200 response; its schema says only ``string``.",
+        "enum": [
+          "Certified",
+          "Not Certified",
+          "Not Certified - Revoked"
+        ],
+        "title": "CertificationStatus",
+        "type": "string"
+      },
+      "CommissionStateSettingsIn": {
+        "additionalProperties": false,
+        "description": "A state's settings form as the Commission sees it, with what only the Commission sets.",
+        "properties": {
+          "administrator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdministratorIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "applications_emails": {
+            "items": {
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Applications Emails",
+            "type": "array"
+          },
+          "can_be_sql": {
+            "title": "Can Be Sql",
+            "type": "boolean"
+          },
+          "can_be_sql_note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Be Sql Note"
+          },
+          "discipline_emails": {
+            "items": {
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Discipline Emails",
+            "type": "array"
+          },
+          "jurisprudence_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "member_effective_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Effective On"
+          },
+          "other_compliance_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "practice_requirements_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "pattern": "^https://\\S+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice Requirements Url"
+          },
+          "prescriptive_authority_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "privilege_fee_cents": {
+            "anyOf": [
+              {
+                "description": "US cents",
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privilege Fee Cents"
+          },
+          "privileges_emails": {
+            "items": {
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Privileges Emails",
+            "type": "array"
+          },
+          "supervision_agreement_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          }
+        },
+        "required": [
+          "privilege_fee_cents",
+          "jurisprudence_requirement",
+          "supervision_agreement_requirement",
+          "prescriptive_authority_requirement",
+          "other_compliance_requirement",
+          "practice_requirements_url",
+          "applications_emails",
+          "privileges_emails",
+          "discipline_emails",
+          "administrator",
+          "member_effective_on",
+          "can_be_sql",
+          "can_be_sql_note"
+        ],
+        "title": "CommissionStateSettingsIn",
+        "type": "object"
+      },
+      "CompactFeeIn": {
+        "additionalProperties": false,
+        "description": "The Commission's fee per privilege, from today.",
+        "properties": {
+          "amount_cents": {
+            "description": "US cents",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Amount Cents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_cents"
+        ],
+        "title": "CompactFeeIn",
+        "type": "object"
+      },
+      "CompactSettingsOut": {
+        "description": "The Commission's fee per privilege in force today, and every state's standing, by name.",
+        "examples": [
+          {
+            "compact_fee_cents": 1000,
+            "states": [
+              {
+                "can_be_sql": true,
+                "code": "KS",
+                "is_live": true,
+                "is_member": true,
+                "member_effective_on": "2026-01-01",
+                "name": "Kansas"
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "compact_fee_cents": {
+            "title": "Compact Fee Cents",
+            "type": "integer"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/StateStatusOut"
+            },
+            "title": "States",
+            "type": "array"
+          }
+        },
+        "required": [
+          "compact_fee_cents",
+          "states"
+        ],
+        "title": "CompactSettingsOut",
+        "type": "object"
+      },
       "CurrentUser": {
         "description": "The signed-in user's profile. ``user_id`` is their public ID, never the internal ``users.id``.",
         "examples": [
@@ -922,6 +1658,18 @@
         "title": "Dashboard",
         "type": "object"
       },
+      "Data_ApplicationCaseOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ApplicationCaseOut"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[ApplicationCaseOut]",
+        "type": "object"
+      },
       "Data_ApplicationOut_": {
         "properties": {
           "data": {
@@ -932,6 +1680,30 @@
           "data"
         ],
         "title": "Data[ApplicationOut]",
+        "type": "object"
+      },
+      "Data_ApplicationRowOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ApplicationRowOut"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[ApplicationRowOut]",
+        "type": "object"
+      },
+      "Data_CompactSettingsOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CompactSettingsOut"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[CompactSettingsOut]",
         "type": "object"
       },
       "Data_CurrentUser_": {
@@ -994,6 +1766,30 @@
         "title": "Data[DocumentUpload]",
         "type": "object"
       },
+      "Data_LicenseDetailOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LicenseDetailOut"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[LicenseDetailOut]",
+        "type": "object"
+      },
+      "Data_PractitionerRecordOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PractitionerRecordOut"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[PractitionerRecordOut]",
+        "type": "object"
+      },
       "Data_PrivilegeHolder_": {
         "properties": {
           "data": {
@@ -1016,6 +1812,42 @@
           "data"
         ],
         "title": "Data[ProfileOut]",
+        "type": "object"
+      },
+      "Data_RecordedLicenseOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RecordedLicenseOut"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[RecordedLicenseOut]",
+        "type": "object"
+      },
+      "Data_StaffOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StaffOut"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[StaffOut]",
+        "type": "object"
+      },
+      "Data_StateSettingsOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StateSettingsOut"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[StateSettingsOut]",
         "type": "object"
       },
       "Data_StatusOut_": {
@@ -1078,6 +1910,22 @@
         "title": "Data[list[DocumentOut]]",
         "type": "object"
       },
+      "Data_list_MemberContactOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MemberContactOut"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Data[list[MemberContactOut]]",
+        "type": "object"
+      },
       "Data_list_StateOut__": {
         "properties": {
           "data": {
@@ -1130,6 +1978,25 @@
           "latest_migration"
         ],
         "title": "DatabaseStatus",
+        "type": "object"
+      },
+      "DenialReasonOut": {
+        "description": "A reason a state may give for finding a PA not eligible.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "DenialReasonOut",
         "type": "object"
       },
       "DocumentDownload": {
@@ -1307,12 +2174,100 @@
         "title": "DocumentUploadIn",
         "type": "object"
       },
+      "EarlierDenialOut": {
+        "description": "An earlier application from the same PA that this state found not eligible.",
+        "properties": {
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "practitioner_id": {
+            "format": "uuid",
+            "title": "Practitioner Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "practitioner_id",
+          "opened_at",
+          "decided_at"
+        ],
+        "title": "EarlierDenialOut",
+        "type": "object"
+      },
+      "EligibilityDecisionCreate": {
+        "additionalProperties": false,
+        "description": "A state's decision on an application.\n\n``checked_license_and_requirements`` is the reviewer's statement that they checked the\nlicense details and the requirements, and must be true. ``denial_reason_code`` is given\nwith ``not_eligible`` and only then. ``document_ids`` are files the reviewer uploaded for\nthis state as proof of what they checked.",
+        "examples": [
+          {
+            "background_check_completed_on": "2026-10-12",
+            "checked_license_and_requirements": true,
+            "decision": "eligible",
+            "document_ids": []
+          }
+        ],
+        "properties": {
+          "background_check_completed_on": {
+            "format": "date",
+            "title": "Background Check Completed On",
+            "type": "string"
+          },
+          "checked_license_and_requirements": {
+            "const": true,
+            "title": "Checked License And Requirements",
+            "type": "boolean"
+          },
+          "decision": {
+            "enum": [
+              "eligible",
+              "not_eligible"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "denial_reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denial Reason Code"
+          },
+          "document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Document Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decision",
+          "background_check_completed_on",
+          "checked_license_and_requirements"
+        ],
+        "title": "EligibilityDecisionCreate",
+        "type": "object"
+      },
       "ErrorCode": {
         "description": "The machine-readable ``code`` in every error response.",
         "enum": [
           "INVALID_TOKEN",
+          "MFA_REQUIRED",
           "USER_NOT_FOUND",
           "USER_INACTIVE",
+          "USER_EXISTS",
           "FORBIDDEN",
           "NOT_FOUND",
           "DOCUMENT_NOT_CLEAN",
@@ -1320,6 +2275,8 @@
           "APPLICATION_OPEN",
           "ALREADY_ELIGIBLE",
           "VERIFIED_BY_STATE",
+          "LINKED_TO_ANOTHER_PA",
+          "LICENSE_NOT_ON_RECORD",
           "INVALID_TRANSITION",
           "STATE_NOT_LIVE",
           "ATTESTATIONS_OUT_OF_DATE",
@@ -1360,7 +2317,8 @@
           "resubmitted",
           "info_requested",
           "withdrawn_by_pa",
-          "withdrawn_by_deadline",
+          "withdrawn_by_state",
+          "withdrawn",
           "eligible",
           "denied",
           "eligibility_withdrawn",
@@ -1368,6 +2326,337 @@
         ],
         "title": "EventKind",
         "type": "string"
+      },
+      "FsmbLicenseOut": {
+        "description": "A license this state's board reported to FSMB for the PA, compared with the one the PA gave.\n\n``status`` and ``license_type`` are the board's own words. ``reported_on`` is the day the\nboard last reported the license.",
+        "properties": {
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "expiry_matches": {
+            "title": "Expiry Matches",
+            "type": "boolean"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "license_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Number"
+          },
+          "license_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Type"
+          },
+          "number_matches": {
+            "title": "Number Matches",
+            "type": "boolean"
+          },
+          "reported_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported On"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "license_number",
+          "license_type",
+          "status",
+          "issued_on",
+          "expires_on",
+          "reported_on",
+          "number_matches",
+          "expiry_matches"
+        ],
+        "title": "FsmbLicenseOut",
+        "type": "object"
+      },
+      "FsmbLookupOut": {
+        "description": "What FSMB last answered about the PA.\n\n``outcome`` is ``found``; ``no_match`` when FSMB has no such person; ``several_matches``\nwhen its search found more than one person, so none was taken; ``no_report`` when FSMB\nhas no report to give on the PA; or ``failed`` when FSMB could not be asked. ``as_of`` is\nwhen FSMB made the report. ``licenses`` holds only the licenses issued by this state, and\nis empty unless the outcome is ``found``.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "fetched_at": {
+            "format": "date-time",
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "licenses": {
+            "items": {
+              "$ref": "#/components/schemas/FsmbLicenseOut"
+            },
+            "title": "Licenses",
+            "type": "array"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LookupOutcome"
+          }
+        },
+        "required": [
+          "outcome",
+          "fetched_at",
+          "as_of",
+          "licenses"
+        ],
+        "title": "FsmbLookupOut",
+        "type": "object"
+      },
+      "Grants": {
+        "additionalProperties": false,
+        "description": "The grants that replace the user's current ones in this state (or under ``*``).",
+        "examples": [
+          {
+            "email": "jo.smith@ks.example.gov",
+            "grants": [
+              "read_private"
+            ]
+          }
+        ],
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "title": "Grants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "grants"
+        ],
+        "title": "Grants",
+        "type": "object"
+      },
+      "InformationRequestCreate": {
+        "additionalProperties": false,
+        "description": "What the state asks the PA to send or explain. The PA reads it on their application.",
+        "examples": [
+          {
+            "note": "Please send your transcript."
+          }
+        ],
+        "properties": {
+          "note": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "InformationRequestCreate",
+        "type": "object"
+      },
+      "InformationRequestOut": {
+        "description": "A request the state made, and the PA's reply with the files sent with it. ``replied_at`` is null until the PA resubmits.",
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentOut"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_at",
+          "note",
+          "replied_at",
+          "reply",
+          "documents"
+        ],
+        "title": "InformationRequestOut",
+        "type": "object"
+      },
+      "LicenseChange": {
+        "description": "The kind of change one history row records, so code that reacts can tell a renewal from a deactivation.",
+        "enum": [
+          "renewal",
+          "deactivation",
+          "reinstatement",
+          "other"
+        ],
+        "title": "LicenseChange",
+        "type": "string"
+      },
+      "LicenseComparisonOut": {
+        "description": "The license the PA gave beside the state's record of it and FSMB's.\n\n``on_record`` is null when the state has no license with that number.\n``on_record_belongs_to_another_pa`` is true when the state's license with that number is\nalready linked to a different PA. Such a license matches on neither the number nor the date.\n``fsmb`` is null until FSMB has been asked, which happens shortly after the PA submits.",
+        "properties": {
+          "claimed_expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Expires On"
+          },
+          "claimed_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Number"
+          },
+          "expiry_matches": {
+            "title": "Expiry Matches",
+            "type": "boolean"
+          },
+          "fsmb": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FsmbLookupOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "number_matches": {
+            "title": "Number Matches",
+            "type": "boolean"
+          },
+          "on_record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LicenseOnRecordOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "on_record_belongs_to_another_pa": {
+            "title": "On Record Belongs To Another Pa",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "claimed_number",
+          "claimed_expires_on",
+          "on_record",
+          "number_matches",
+          "expiry_matches",
+          "on_record_belongs_to_another_pa",
+          "fsmb"
+        ],
+        "title": "LicenseComparisonOut",
+        "type": "object"
       },
       "LicenseComputedStatus": {
         "description": "The statuses ``QualifyingLicenseStatus`` reports: the state's reported statuses, plus ``encumbered``.",
@@ -1380,6 +2669,435 @@
           "encumbered"
         ],
         "title": "LicenseComputedStatus",
+        "type": "string"
+      },
+      "LicenseDetailOut": {
+        "description": "A qualifying license with its history, newest first.",
+        "examples": [
+          {
+            "expires_on": "2027-12-31",
+            "history": [
+              {
+                "changed_at": "2026-12-01T15:00:00Z",
+                "changed_fields": [
+                  "expires_on"
+                ],
+                "changes": [
+                  "renewal"
+                ]
+              }
+            ],
+            "id": "0b9a3f4e-2d1c-4e8b-9a7f-6c5d4e3b2a10",
+            "is_unrestricted": true,
+            "issued_on": "2024-01-01",
+            "license_number": "PA-000123",
+            "practitioner_id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+            "source": "manual",
+            "state_code": "KS",
+            "state_reported_status": "active",
+            "status": "active",
+            "status_effective_on": "2024-01-01",
+            "verified_at": null
+          }
+        ],
+        "properties": {
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/LicenseHistoryEntry"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_unrestricted": {
+            "title": "Is Unrestricted",
+            "type": "boolean"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "license_number": {
+            "title": "License Number",
+            "type": "string"
+          },
+          "practitioner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practitioner Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LicenseSource"
+          },
+          "state_code": {
+            "title": "State Code",
+            "type": "string"
+          },
+          "state_reported_status": {
+            "$ref": "#/components/schemas/LicenseStatus"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LicenseComputedStatus"
+          },
+          "status_effective_on": {
+            "format": "date",
+            "title": "Status Effective On",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "state_code",
+          "license_number",
+          "state_reported_status",
+          "status_effective_on",
+          "issued_on",
+          "expires_on",
+          "is_unrestricted",
+          "source",
+          "status",
+          "practitioner_id",
+          "verified_at",
+          "history"
+        ],
+        "title": "LicenseDetailOut",
+        "type": "object"
+      },
+      "LicenseHistoryEntry": {
+        "description": "One change to a license: when, what kind, and which fields changed.",
+        "properties": {
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Fields",
+            "type": "array"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/LicenseChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changed_at",
+          "changes",
+          "changed_fields"
+        ],
+        "title": "LicenseHistoryEntry",
+        "type": "object"
+      },
+      "LicenseIn": {
+        "additionalProperties": false,
+        "description": "A license as the state reports it, and optionally who it belongs to.",
+        "examples": [
+          {
+            "expires_on": "2027-12-31",
+            "is_unrestricted": true,
+            "issued_on": "2024-01-01",
+            "license_number": "PA-000123",
+            "match": {
+              "npi": "1234567890"
+            },
+            "state_reported_status": "active",
+            "status_effective_on": "2024-01-01"
+          }
+        ],
+        "properties": {
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "is_unrestricted": {
+            "title": "Is Unrestricted",
+            "type": "boolean"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "license_number": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "License Number",
+            "type": "string"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchKeysIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state_reported_status": {
+            "$ref": "#/components/schemas/LicenseStatus"
+          },
+          "status_effective_on": {
+            "format": "date",
+            "title": "Status Effective On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "license_number",
+          "state_reported_status",
+          "status_effective_on",
+          "issued_on",
+          "expires_on",
+          "is_unrestricted"
+        ],
+        "title": "LicenseIn",
+        "type": "object"
+      },
+      "LicenseOnRecordOut": {
+        "description": "The state's own record of a license. ``as_of`` is when the record was last written.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "is_unrestricted": {
+            "title": "Is Unrestricted",
+            "type": "boolean"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "license_number": {
+            "title": "License Number",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LicenseSource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LicenseComputedStatus"
+          }
+        },
+        "required": [
+          "license_number",
+          "expires_on",
+          "issued_on",
+          "status",
+          "is_unrestricted",
+          "source",
+          "as_of"
+        ],
+        "title": "LicenseOnRecordOut",
+        "type": "object"
+      },
+      "LicenseOut": {
+        "description": "A qualifying license. ``status`` is whether it is in effect today, worked out from its dates and the state's status.",
+        "properties": {
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_unrestricted": {
+            "title": "Is Unrestricted",
+            "type": "boolean"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "license_number": {
+            "title": "License Number",
+            "type": "string"
+          },
+          "practitioner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practitioner Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LicenseSource"
+          },
+          "state_code": {
+            "title": "State Code",
+            "type": "string"
+          },
+          "state_reported_status": {
+            "$ref": "#/components/schemas/LicenseStatus"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LicenseComputedStatus"
+          },
+          "status_effective_on": {
+            "format": "date",
+            "title": "Status Effective On",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "state_code",
+          "license_number",
+          "state_reported_status",
+          "status_effective_on",
+          "issued_on",
+          "expires_on",
+          "is_unrestricted",
+          "source",
+          "status",
+          "practitioner_id",
+          "verified_at"
+        ],
+        "title": "LicenseOut",
+        "type": "object"
+      },
+      "LicenseSource": {
+        "description": "How a qualifying license reached the system (``source``): entered by hand, uploaded, sent through the API, or reported by FSMB.",
+        "enum": [
+          "manual",
+          "upload",
+          "api",
+          "fsmb"
+        ],
+        "title": "LicenseSource",
+        "type": "string"
+      },
+      "LicenseStatus": {
+        "description": "The status the issuing state reports. Reinstatement returns a license to ``active``.",
+        "enum": [
+          "active",
+          "expired",
+          "lapsed",
+          "inactive",
+          "terminated"
+        ],
+        "title": "LicenseStatus",
         "type": "string"
       },
       "LivenessResponse": {
@@ -1399,6 +3117,234 @@
           "status"
         ],
         "title": "LivenessResponse",
+        "type": "object"
+      },
+      "LookupOutcome": {
+        "description": "How a lookup ended (``outcome``).",
+        "enum": [
+          "found",
+          "no_match",
+          "several_matches",
+          "no_report",
+          "failed"
+        ],
+        "title": "LookupOutcome",
+        "type": "string"
+      },
+      "MatchKeysIn": {
+        "additionalProperties": false,
+        "description": "Who the license belongs to: the NPI, or all four of the legal name, birth date, and SSN's last four digits.",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "npi": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{10}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Npi"
+          },
+          "ssn_last4": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssn Last4"
+          }
+        },
+        "title": "MatchKeysIn",
+        "type": "object"
+      },
+      "MemberContactOut": {
+        "description": "One member state in the contacts directory; ``contact`` is None until the state adds one.",
+        "examples": [
+          {
+            "contact": {
+              "email": "licensing@ks.example",
+              "name": "Kai Kansas",
+              "phone": "555-0100"
+            },
+            "state_code": "KS",
+            "state_name": "Kansas"
+          }
+        ],
+        "properties": {
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdministratorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state_code": {
+            "title": "State Code",
+            "type": "string"
+          },
+          "state_name": {
+            "title": "State Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state_code",
+          "state_name",
+          "contact"
+        ],
+        "title": "MemberContactOut",
+        "type": "object"
+      },
+      "NewCommissionStaff": {
+        "additionalProperties": false,
+        "description": "A Commission staff member (``compact_admin``) to create. The only grant is ``read_ssn``.",
+        "examples": [
+          {
+            "email": "sam.lee@example.org",
+            "family_name": "Lee",
+            "given_name": "Sam",
+            "grants": []
+          }
+        ],
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "family_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Family Name",
+            "type": "string"
+          },
+          "given_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Given Name",
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "title": "Grants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "given_name",
+          "family_name"
+        ],
+        "title": "NewCommissionStaff",
+        "type": "object"
+      },
+      "NewStateStaff": {
+        "additionalProperties": false,
+        "description": "A state staff member to create. ``grants`` are what they may do in the state.",
+        "examples": [
+          {
+            "email": "jo.smith@ks.example.gov",
+            "family_name": "Smith",
+            "given_name": "Jo",
+            "grants": [
+              "write",
+              "read_private"
+            ],
+            "role": "state_staff"
+          }
+        ],
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "family_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Family Name",
+            "type": "string"
+          },
+          "given_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Given Name",
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "state_staff",
+              "state_admin"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "given_name",
+          "family_name",
+          "role"
+        ],
+        "title": "NewStateStaff",
         "type": "object"
       },
       "OtherName": {
@@ -1488,6 +3434,26 @@
         "title": "Page",
         "type": "object"
       },
+      "Paged_ApplicationRowOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationRowOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "title": "Paged[ApplicationRowOut]",
+        "type": "object"
+      },
       "Paged_AuditEntryOut_": {
         "properties": {
           "data": {
@@ -1542,6 +3508,257 @@
         ],
         "title": "Permission",
         "type": "string"
+      },
+      "PersonalInformationOut": {
+        "description": "What the PA entered about themselves. Reading it needs the ``read_private`` permission.",
+        "properties": {
+          "correspondence_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correspondence Email"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "legal_name": {
+            "title": "Legal Name",
+            "type": "string"
+          },
+          "nccpa_certification_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nccpa Certification Number"
+          },
+          "other_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Names",
+            "type": "array"
+          },
+          "pa_program_graduation_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pa Program Graduation Year"
+          },
+          "pa_program_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pa Program Name"
+          },
+          "residence_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residence City"
+          },
+          "residence_line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residence Line1"
+          },
+          "residence_line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residence Line2"
+          },
+          "residence_postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residence Postal Code"
+          },
+          "residence_region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residence Region"
+          }
+        },
+        "required": [
+          "legal_name",
+          "date_of_birth",
+          "correspondence_email",
+          "residence_line1",
+          "residence_line2",
+          "residence_city",
+          "residence_region",
+          "residence_postal_code",
+          "other_names",
+          "nccpa_certification_number",
+          "pa_program_name",
+          "pa_program_graduation_year"
+        ],
+        "title": "PersonalInformationOut",
+        "type": "object"
+      },
+      "PractitionerRecordOut": {
+        "description": "A PA's record as a state's staff see it.\n\n``state_of_qualifying_license`` is null until a state finds the PA eligible.\n``application`` is null for a PA who has sent no application. ``history`` is newest first.",
+        "examples": [
+          {
+            "application": {
+              "background_check_completed_on": "2026-10-19",
+              "decided_at": "2026-10-20T16:00:00Z",
+              "decided_by": "Taylor Sample",
+              "documents": [],
+              "id": "3d7e2a91-6b0c-4f58-a2e4-9c1b8f0d5e36",
+              "license_expires_on": "2027-06-30",
+              "license_number": "PA-000123",
+              "opened_at": "2026-10-14T15:04:05Z",
+              "state_code": "KS",
+              "statements": [
+                {
+                  "accepted_at": "2026-10-14T15:04:05Z",
+                  "code": "truthfulness",
+                  "text": "I attest that the information in this application is true and accurate."
+                }
+              ],
+              "status": "eligible",
+              "sworn_at": "2026-10-14T15:04:05Z",
+              "sworn_name": "Jordan Alex Sample"
+            },
+            "history": [
+              {
+                "at": "2026-10-20T16:00:00Z",
+                "by": "Taylor Sample",
+                "what": "decided_eligible"
+              },
+              {
+                "at": "2026-10-14T15:04:05Z",
+                "by": "Jordan Sample",
+                "what": "application_submitted"
+              }
+            ],
+            "id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+            "name": "Jordan Sample",
+            "personal": {
+              "correspondence_email": "jordan@sample-pa.example",
+              "date_of_birth": "1988-03-14",
+              "legal_name": "Jordan Alex Sample",
+              "nccpa_certification_number": "1234567",
+              "other_names": [],
+              "pa_program_graduation_year": 2015,
+              "pa_program_name": "Sample University PA program",
+              "residence_city": "Sample City",
+              "residence_line1": "100 Sample Street",
+              "residence_postal_code": "66002",
+              "residence_region": "KS"
+            },
+            "state_of_qualifying_license": "KS"
+          }
+        ],
+        "properties": {
+          "application": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordApplicationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/RecordEventOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "personal": {
+            "$ref": "#/components/schemas/PersonalInformationOut"
+          },
+          "state_of_qualifying_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Of Qualifying License"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state_of_qualifying_license",
+          "application",
+          "personal",
+          "history"
+        ],
+        "title": "PractitionerRecordOut",
+        "type": "object"
       },
       "PrivilegeComputedStatus": {
         "description": "What a privilege's holder and the public see, in order of precedence.",
@@ -1982,6 +4199,16 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "ProofRequirement": {
+        "description": "What a remote state requires for one proof before it issues a privilege (Rule 3 \u00a73.4(c)(3)-(6)).",
+        "enum": [
+          "none",
+          "attestation",
+          "proof_upload"
+        ],
+        "title": "ProofRequirement",
+        "type": "string"
+      },
       "PublicPrivilege": {
         "additionalProperties": false,
         "description": "A privilege as the public sees it: no reason for its status, and nothing about discipline.\n\n``expires_on`` is None unless the privilege is active: a date still ahead beside\n``inactive`` would show the privilege was ended early.",
@@ -2115,6 +4342,235 @@
         "title": "ReadinessResponse",
         "type": "object"
       },
+      "RecordApplicationOut": {
+        "description": "The application a PA sent most recently, and the decision on it.\n\nThe decision fields are null until the state decides. ``license_number`` and\n``license_expires_on`` are the license the state linked to the PA when it found them\neligible, and ``denial_reason`` the reason it gave for finding them not eligible.\n``documents`` are the files the state attached to its decision, which only that state sees.",
+        "properties": {
+          "background_check_completed_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Check Completed On"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "denial_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denial Reason"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentOut"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "license_expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Expires On"
+          },
+          "license_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Number"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "state_code": {
+            "title": "State Code",
+            "type": "string"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/AcceptedStatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "sworn_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sworn At"
+          },
+          "sworn_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sworn Name"
+          }
+        },
+        "required": [
+          "id",
+          "state_code",
+          "status",
+          "opened_at",
+          "decided_at",
+          "decided_by",
+          "background_check_completed_on",
+          "license_number",
+          "license_expires_on",
+          "denial_reason",
+          "statements",
+          "sworn_name",
+          "sworn_at",
+          "documents"
+        ],
+        "title": "RecordApplicationOut",
+        "type": "object"
+      },
+      "RecordEventKind": {
+        "description": "What one row of a PA's history says happened.",
+        "enum": [
+          "application_submitted",
+          "information_requested",
+          "application_resubmitted",
+          "requirements_and_license_checked",
+          "background_check_recorded",
+          "decided_eligible",
+          "decided_not_eligible",
+          "application_withdrawn",
+          "eligibility_withdrawn",
+          "email_sent"
+        ],
+        "title": "RecordEventKind",
+        "type": "string"
+      },
+      "RecordEventOut": {
+        "description": "One row of a PA's history: when, what happened, and the name of who did it.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "what": {
+            "$ref": "#/components/schemas/RecordEventKind"
+          }
+        },
+        "required": [
+          "at",
+          "what",
+          "by"
+        ],
+        "title": "RecordEventOut",
+        "type": "object"
+      },
+      "RecordedLicenseOut": {
+        "description": "The license after a write, and what the write did.",
+        "examples": [
+          {
+            "created": true,
+            "license": {
+              "expires_on": "2027-12-31",
+              "id": "0b9a3f4e-2d1c-4e8b-9a7f-6c5d4e3b2a10",
+              "is_unrestricted": true,
+              "issued_on": "2024-01-01",
+              "license_number": "PA-000123",
+              "practitioner_id": "5f2c8e1a-7b3d-4c9e-8a1f-2d6b4e9c0a37",
+              "source": "manual",
+              "state_code": "KS",
+              "state_reported_status": "active",
+              "status": "active",
+              "status_effective_on": "2024-01-01"
+            },
+            "linked_by_this_write": true
+          }
+        ],
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "license": {
+            "$ref": "#/components/schemas/LicenseOut"
+          },
+          "linked_by_this_write": {
+            "title": "Linked By This Write",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "license",
+          "created",
+          "linked_by_this_write"
+        ],
+        "title": "RecordedLicenseOut",
+        "type": "object"
+      },
       "Residence": {
         "additionalProperties": false,
         "description": "The PA's primary residence, where legal papers can be served by mail (Rule 3 \u00a73.4(a)(3)).",
@@ -2195,6 +4651,110 @@
         "title": "ScanStatus",
         "type": "string"
       },
+      "StaffOut": {
+        "description": "A staff account. ``grants`` are those held in the route's state, or under ``*``.",
+        "examples": [
+          {
+            "email": "jo.smith@ks.example.gov",
+            "family_name": "Smith",
+            "given_name": "Jo",
+            "grants": [
+              "read_private",
+              "write"
+            ],
+            "is_active": true,
+            "role": "state_staff",
+            "state_code": "KS"
+          }
+        ],
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "family_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Name"
+          },
+          "given_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given Name"
+          },
+          "grants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "state_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Code"
+          }
+        },
+        "required": [
+          "email",
+          "given_name",
+          "family_name",
+          "role",
+          "state_code",
+          "is_active",
+          "grants"
+        ],
+        "title": "StaffOut",
+        "type": "object"
+      },
+      "StaffRef": {
+        "additionalProperties": false,
+        "description": "The staff member to act on. Emails go in the body, so they stay out of URLs and logs.",
+        "examples": [
+          {
+            "email": "jo.smith@ks.example.gov"
+          }
+        ],
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "StaffRef",
+        "type": "object"
+      },
       "StateOut": {
         "description": "A state, and whether it takes applications: only a live member does.",
         "examples": [
@@ -2202,7 +4762,8 @@
             "code": "KS",
             "is_live": true,
             "is_member": true,
-            "name": "Kansas"
+            "name": "Kansas",
+            "practice_requirements_url": "https://ks.example/pa-practice"
           }
         ],
         "properties": {
@@ -2221,13 +4782,25 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "practice_requirements_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice Requirements Url"
           }
         },
         "required": [
           "code",
           "name",
           "is_member",
-          "is_live"
+          "is_live",
+          "practice_requirements_url"
         ],
         "title": "StateOut",
         "type": "object"
@@ -2256,6 +4829,295 @@
           "name"
         ],
         "title": "StateRef",
+        "type": "object"
+      },
+      "StateSettingsIn": {
+        "additionalProperties": false,
+        "description": "Everything on a state's settings form. Every field is required, so a form sent with a field\nmissing is rejected rather than taken to clear it. Saving replaces each email list with the one\ngiven, and a null ``administrator`` removes the contact; a null ``privilege_fee_cents`` leaves\nthe fee as it is, as when the Commission adds a member before the state has set one.",
+        "properties": {
+          "administrator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdministratorIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "applications_emails": {
+            "items": {
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Applications Emails",
+            "type": "array"
+          },
+          "discipline_emails": {
+            "items": {
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Discipline Emails",
+            "type": "array"
+          },
+          "jurisprudence_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "other_compliance_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "practice_requirements_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "pattern": "^https://\\S+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice Requirements Url"
+          },
+          "prescriptive_authority_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "privilege_fee_cents": {
+            "anyOf": [
+              {
+                "description": "US cents",
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privilege Fee Cents"
+          },
+          "privileges_emails": {
+            "items": {
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Privileges Emails",
+            "type": "array"
+          },
+          "supervision_agreement_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          }
+        },
+        "required": [
+          "privilege_fee_cents",
+          "jurisprudence_requirement",
+          "supervision_agreement_requirement",
+          "prescriptive_authority_requirement",
+          "other_compliance_requirement",
+          "practice_requirements_url",
+          "applications_emails",
+          "privileges_emails",
+          "discipline_emails",
+          "administrator"
+        ],
+        "title": "StateSettingsIn",
+        "type": "object"
+      },
+      "StateSettingsOut": {
+        "description": "A state's settings, with the privilege fee in force today (None until one is set).",
+        "examples": [
+          {
+            "administrator": {
+              "email": "licensing@ks.example",
+              "name": "Kai Kansas",
+              "phone": "555-0100"
+            },
+            "applications_emails": [
+              "licensing@ks.example"
+            ],
+            "discipline_emails": [
+              "enforcement@ks.example"
+            ],
+            "jurisprudence_requirement": "attestation",
+            "other_compliance_requirement": "none",
+            "practice_requirements_url": "https://ks.example/pa-practice",
+            "prescriptive_authority_requirement": "none",
+            "privilege_fee_cents": 10000,
+            "privileges_emails": [
+              "privileges@ks.example"
+            ],
+            "status": {
+              "can_be_sql": true,
+              "code": "KS",
+              "is_live": true,
+              "is_member": true,
+              "member_effective_on": "2026-01-01",
+              "name": "Kansas"
+            },
+            "supervision_agreement_requirement": "none"
+          }
+        ],
+        "properties": {
+          "administrator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdministratorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "applications_emails": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applications Emails",
+            "type": "array"
+          },
+          "discipline_emails": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Discipline Emails",
+            "type": "array"
+          },
+          "jurisprudence_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "other_compliance_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "practice_requirements_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice Requirements Url"
+          },
+          "prescriptive_authority_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          },
+          "privilege_fee_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privilege Fee Cents"
+          },
+          "privileges_emails": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Privileges Emails",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StateStatusOut"
+          },
+          "supervision_agreement_requirement": {
+            "$ref": "#/components/schemas/ProofRequirement"
+          }
+        },
+        "required": [
+          "status",
+          "privilege_fee_cents",
+          "jurisprudence_requirement",
+          "supervision_agreement_requirement",
+          "prescriptive_authority_requirement",
+          "other_compliance_requirement",
+          "practice_requirements_url",
+          "applications_emails",
+          "privileges_emails",
+          "discipline_emails",
+          "administrator"
+        ],
+        "title": "StateSettingsOut",
+        "type": "object"
+      },
+      "StateStatusOut": {
+        "description": "A state's standing in the compact, which only the Commission changes.",
+        "examples": [
+          {
+            "can_be_sql": true,
+            "can_be_sql_note": null,
+            "code": "KS",
+            "is_live": true,
+            "is_member": true,
+            "member_effective_on": "2026-01-01",
+            "name": "Kansas"
+          }
+        ],
+        "properties": {
+          "can_be_sql": {
+            "title": "Can Be Sql",
+            "type": "boolean"
+          },
+          "can_be_sql_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Be Sql Note"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "is_live": {
+            "title": "Is Live",
+            "type": "boolean"
+          },
+          "is_member": {
+            "title": "Is Member",
+            "type": "boolean"
+          },
+          "member_effective_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Effective On"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "is_member",
+          "member_effective_on",
+          "is_live",
+          "can_be_sql",
+          "can_be_sql_note"
+        ],
+        "title": "StateStatusOut",
         "type": "object"
       },
       "StatusOut": {
@@ -2394,6 +5256,194 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/admin/staff": {
+      "post": {
+        "description": "Creates the account and emails the person an invitation with a temporary password. At their first sign-in they choose a password and set up an authenticator app. `409 USER_EXISTS` when any account already has the email.",
+        "operationId": "Create_a_Commission_staff_member_api_admin_staff_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCommissionStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create A Commission Staff Member",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/staff/deactivate": {
+      "post": {
+        "description": "Refuses every request the user makes from now on. Deactivating an inactive user changes nothing.",
+        "operationId": "Deactivate_a_Commission_staff_member_api_admin_staff_deactivate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Deactivate A Commission Staff Member",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/staff/permissions": {
+      "put": {
+        "description": "Replaces the user's grants in this state. The change applies from their next request.",
+        "operationId": "Change_a_Commission_staff_member_s_grants_api_admin_staff_permissions_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Grants"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change A Commission Staff Member'S Grants",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/staff/resend-invite": {
+      "post": {
+        "description": "Emails the person a new invitation with a new temporary password, for when the first one expired or was lost. Once the person has signed in, nothing is sent. `409 USER_INACTIVE` when the account is deactivated.",
+        "operationId": "Resend_a_Commission_staff_member_s_invitation_api_admin_staff_resend_invite_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resend A Commission Staff Member'S Invitation",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/status": {
       "get": {
         "description": "The deployed version, environment, when this task started and how long it has run, and the database's response time and newest migration. Needs `system_admin`.",
@@ -2724,6 +5774,690 @@
           }
         ],
         "summary": "Download Any Document",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/fee": {
+      "put": {
+        "description": "The Commission fee a PA pays per privilege, with the state fee. It takes effect today; earlier fees are kept. The amount already in force changes nothing.",
+        "operationId": "Save_the_compact_fee_api_commission_fee_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompactFeeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_CompactSettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save The Compact Fee",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/member-contacts": {
+      "get": {
+        "description": "Every member state's contact for other states, by state name. Staff in member states and the Commission see it; PAs and the public cannot.",
+        "operationId": "List_member_state_contacts_for_the_Commission_api_commission_member_contacts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_list_MemberContactOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Member State Contacts For The Commission",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/settings": {
+      "get": {
+        "description": "The Commission's fee per privilege in force today, and every state's standing in the compact, by name.",
+        "operationId": "Get_the_compact_settings_api_commission_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_CompactSettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get The Compact Settings",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/states/{state_code}": {
+      "get": {
+        "description": "Any state's settings and its standing in the compact.",
+        "operationId": "Get_any_state_settings_api_commission_states__state_code__get",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StateSettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Any State Settings",
+        "tags": [
+          "commission"
+        ]
+      },
+      "put": {
+        "description": "Replaces a state's settings, and its membership and whether it can be a state of qualifying license, which only the Commission sets. A live state stays both.",
+        "operationId": "Save_any_state_settings_api_commission_states__state_code__put",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionStateSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StateSettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such state"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A change the state's standing does not allow"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Any State Settings",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/states/{state_code}/go-live": {
+      "post": {
+        "description": "Lets PAs pick the state. It cannot be undone. Only a member can go live, once its membership has started, it can be a state of qualifying license, and it has a privilege fee in force.",
+        "operationId": "Make_a_state_live_api_commission_states__state_code__go_live_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StateSettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such state"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A change the state's standing does not allow"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Make A State Live",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/states/{state_code}/staff": {
+      "post": {
+        "description": "Creates the account and emails the person an invitation with a temporary password. At their first sign-in they choose a password and set up an authenticator app. `409 USER_EXISTS` when any account already has the email.",
+        "operationId": "Create_any_state_s_staff_member_api_commission_states__state_code__staff_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewStateStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Any State'S Staff Member",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/states/{state_code}/staff/deactivate": {
+      "post": {
+        "description": "Refuses every request the user makes from now on. Deactivating an inactive user changes nothing.",
+        "operationId": "Deactivate_any_state_s_staff_member_api_commission_states__state_code__staff_deactivate_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Deactivate Any State'S Staff Member",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/states/{state_code}/staff/permissions": {
+      "put": {
+        "description": "Replaces the user's grants in this state. The change applies from their next request.",
+        "operationId": "Change_any_state_s_staff_member_s_grants_api_commission_states__state_code__staff_permissions_put",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Grants"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Any State'S Staff Member'S Grants",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/states/{state_code}/staff/resend-invite": {
+      "post": {
+        "description": "Emails the person a new invitation with a new temporary password, for when the first one expired or was lost. Once the person has signed in, nothing is sent. `409 USER_INACTIVE` when the account is deactivated.",
+        "operationId": "Resend_any_state_s_staff_member_s_invitation_api_commission_states__state_code__staff_resend_invite_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resend Any State'S Staff Member'S Invitation",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/states/{state_code}/staff/reset-mfa": {
+      "post": {
+        "description": "Removes the user's authenticator app, so at their next sign-in they set up a new one. Check the person's identity some other way before calling this.",
+        "operationId": "Reset_any_state_s_staff_member_s_authenticator_api_commission_states__state_code__staff_reset_mfa_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reset Any State'S Staff Member'S Authenticator",
+        "tags": [
+          "commission"
+        ]
+      }
+    },
+    "/api/commission/users/reset-mfa": {
+      "post": {
+        "description": "Removes the user's authenticator app, so at their next sign-in they set up a new one. Check the person's identity some other way before calling this. Any PA, or any state or Commission staff member, but not the system operator. A PA has no state and no grants.",
+        "operationId": "Reset_any_user_s_authenticator_api_commission_users_reset_mfa_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reset Any User'S Authenticator",
         "tags": [
           "commission"
         ]
@@ -3752,7 +7486,7 @@
     },
     "/api/public/states": {
       "get": {
-        "description": "Every US jurisdiction, by name, with its membership and whether it is live.",
+        "description": "Every US jurisdiction, by name, with its membership, whether it is live, and its practice requirements link.",
         "operationId": "List_states_api_public_states_get",
         "responses": {
           "200": {
@@ -3779,6 +7513,435 @@
         "summary": "List States",
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/api/states/{state_code}/applications": {
+      "get": {
+        "description": "The applications naming this state as the state of qualifying license that it has not decided: submitted, or waiting on the PA. Oldest first by default.",
+        "operationId": "List_a_state_s_applications_to_review_api_states__state_code__applications_get",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paged_ApplicationRowOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List A State'S Applications To Review",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/applications/decided": {
+      "get": {
+        "description": "The applications this state found eligible or not eligible, including those whose eligibility later ended. Newest decision first by default. It is a list of its own, not a filter on the list to review, because the two are ordered differently.",
+        "operationId": "List_a_state_s_decided_applications_api_states__state_code__applications_decided_get",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paged_ApplicationRowOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List A State'S Decided Applications",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/applications/{application_id}": {
+      "get": {
+        "description": "One application with the PA's details, the license they gave beside the state's record, the statements they agreed to, and each request for information with its reply. Each read is written to the audit log.",
+        "operationId": "Get_one_of_a_state_s_applications_api_states__state_code__applications__application_id__get",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The application's ID",
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "description": "The application's ID",
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_ApplicationCaseOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such application in this state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get One Of A State'S Applications",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/applications/{application_id}/decision": {
+      "post": {
+        "description": "Records the state's decision on a submitted application (Rule 3 \u00a73.4(b)) with the day the background check was completed, never its results (Rule 4 \u00a74.2(g)). Eligible links the PA's license to them and marks it and their profile verified. The PA and the Commission are emailed.\n\nRefused with `422` for a background check date in the future or a reason that is not one of the application's `denial_reasons`; `409 INVALID_TRANSITION` unless the application is submitted; `409 LICENSE_NOT_ON_RECORD` for eligible when neither the state nor FSMB has a license under the number the PA gave; `409 LINKED_TO_ANOTHER_PA` when that license belongs to another PA; `404` for a document that is not the caller's own unattached upload for this state; and `409 DOCUMENT_NOT_CLEAN` for one whose malware scan is not finished or not clean (the file names are in `details`). A refused decision saves nothing.",
+        "operationId": "Record_whether_a_PA_is_eligible_api_states__state_code__applications__application_id__decision_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The application's ID",
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "description": "The application's ID",
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EligibilityDecisionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_ApplicationRowOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such application in this state"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`INVALID_TRANSITION`, `LICENSE_NOT_ON_RECORD`, `LINKED_TO_ANOTHER_PA`, or `DOCUMENT_NOT_CLEAN`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Whether A Pa Is Eligible",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/applications/{application_id}/information-requests": {
+      "post": {
+        "description": "Sends the application back to the PA with a note saying what the state needs (Rule 3 \u00a73.4(a)(6)). The PA is emailed a link, never the note itself, and answers by resubmitting. The state may ask as many times as it needs, but only while it has the application: one that is waiting on the PA, decided, or withdrawn is `409 INVALID_TRANSITION`.",
+        "operationId": "Ask_a_PA_for_more_information_api_states__state_code__applications__application_id__information_requests_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The application's ID",
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "description": "The application's ID",
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InformationRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_ApplicationRowOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such application in this state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ask A Pa For More Information",
+        "tags": [
+          "states"
         ]
       }
     },
@@ -3964,6 +8127,697 @@
           }
         ],
         "summary": "Download A State'S Document",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/member-contacts": {
+      "get": {
+        "description": "Every member state's contact for other states, by state name. Staff in member states and the Commission see it; PAs and the public cannot.",
+        "operationId": "List_member_state_contacts_api_states__state_code__member_contacts_get",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_list_MemberContactOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Member State Contacts",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/practitioners/{practitioner_id}": {
+      "get": {
+        "description": "A PA's details, the application they sent most recently with the decision on it, and what has happened to it. A state reaches a PA who applied through it, sent it a privilege request, or holds a license there; any other PA is `404`. Each read is written to the audit log.",
+        "operationId": "Get_a_PA_s_record_api_states__state_code__practitioners__practitioner_id__get",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The PA's ID",
+            "in": "path",
+            "name": "practitioner_id",
+            "required": true,
+            "schema": {
+              "description": "The PA's ID",
+              "format": "uuid",
+              "title": "Practitioner Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_PractitionerRecordOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such PA with a record in this state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get A Pa'S Record",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/qualifying-licenses": {
+      "put": {
+        "description": "Creates the license, or updates the one with this number in the state, and links it to a PA when `match` identifies exactly one. A write that changes nothing records nothing. A license already linked to a PA stays with them: a write whose `match` names someone else saves nothing and is `409 LINKED_TO_ANOTHER_PA`. A state that is not a member is `404`.",
+        "operationId": "Record_a_state_s_qualifying_license_api_states__state_code__qualifying_licenses_put",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_RecordedLicenseOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such member state"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The license is linked to another PA"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record A State'S Qualifying License",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/qualifying-licenses/{license_id}": {
+      "get": {
+        "description": "One of the state's licenses, with each change labelled a renewal, deactivation, reinstatement, or other.",
+        "operationId": "Get_a_state_s_qualifying_license_api_states__state_code__qualifying_licenses__license_id__get",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "license_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "License Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_LicenseDetailOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such license in this state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get A State'S Qualifying License",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/settings": {
+      "get": {
+        "description": "The state's fee in force today, what a PA must provide, its practice requirements link, who gets its emails, and its contact for other states.",
+        "operationId": "Get_state_settings_api_states__state_code__settings_get",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StateSettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get State Settings",
+        "tags": [
+          "states"
+        ]
+      },
+      "put": {
+        "description": "Replaces the settings with the form given. A new fee takes effect today; earlier fees are kept. A form that matches the stored settings changes nothing.",
+        "operationId": "Save_state_settings_api_states__state_code__settings_put",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StateSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StateSettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save State Settings",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/staff": {
+      "post": {
+        "description": "Creates the account and emails the person an invitation with a temporary password. At their first sign-in they choose a password and set up an authenticator app. `409 USER_EXISTS` when any account already has the email.",
+        "operationId": "Create_a_state_s_staff_member_api_states__state_code__staff_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewStateStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create A State'S Staff Member",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/staff/deactivate": {
+      "post": {
+        "description": "Refuses every request the user makes from now on. Deactivating an inactive user changes nothing.",
+        "operationId": "Deactivate_a_state_s_staff_member_api_states__state_code__staff_deactivate_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Deactivate A State'S Staff Member",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/staff/permissions": {
+      "put": {
+        "description": "Replaces the user's grants in this state. The change applies from their next request.",
+        "operationId": "Change_a_state_s_staff_member_s_grants_api_states__state_code__staff_permissions_put",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Grants"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change A State'S Staff Member'S Grants",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/staff/resend-invite": {
+      "post": {
+        "description": "Emails the person a new invitation with a new temporary password, for when the first one expired or was lost. Once the person has signed in, nothing is sent. `409 USER_INACTIVE` when the account is deactivated.",
+        "operationId": "Resend_a_state_s_staff_member_s_invitation_api_states__state_code__staff_resend_invite_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resend A State'S Staff Member'S Invitation",
+        "tags": [
+          "states"
+        ]
+      }
+    },
+    "/api/states/{state_code}/staff/reset-mfa": {
+      "post": {
+        "description": "Removes the user's authenticator app, so at their next sign-in they set up a new one. Check the person's identity some other way before calling this.",
+        "operationId": "Reset_a_state_s_staff_member_s_authenticator_api_states__state_code__staff_reset_mfa_post",
+        "parameters": [
+          {
+            "description": "Two-letter state code",
+            "in": "path",
+            "name": "state_code",
+            "required": true,
+            "schema": {
+              "description": "Two-letter state code",
+              "pattern": "^[A-Za-z]{2}$",
+              "title": "State Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_StaffOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reset A State'S Staff Member'S Authenticator",
         "tags": [
           "states"
         ]

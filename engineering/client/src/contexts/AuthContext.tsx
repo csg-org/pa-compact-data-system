@@ -10,11 +10,14 @@ import React, {
 } from "react";
 import { CognitoUser, CognitoUserSession } from "amazon-cognito-identity-js";
 import {
+  answerTotp as cognitoAnswerTotp,
   completeNewPassword as cognitoCompleteNewPassword,
   getCurrentSession,
   signIn as cognitoSignIn,
   signOut as cognitoSignOut,
+  type Entry,
   SignInResult,
+  verifyTotpSetup as cognitoVerifyTotpSetup,
 } from "src/lib/auth";
 
 interface AuthState {
@@ -24,13 +27,19 @@ interface AuthState {
 }
 
 interface AuthContextValue extends AuthState {
-  signIn: (email: string, password: string) => Promise<SignInResult>;
+  signIn: (
+    entry: Entry,
+    email: string,
+    password: string,
+  ) => Promise<SignInResult>;
   completeNewPassword: (
     user: CognitoUser,
     newPassword: string,
     userAttributes: Record<string, string>,
-  ) => Promise<void>;
-  signOut: () => void;
+  ) => Promise<SignInResult>;
+  verifyTotpSetup: (user: CognitoUser, code: string) => Promise<void>;
+  answerTotp: (user: CognitoUser, code: string) => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -65,15 +74,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch(() => setState({ isLoading: false, idToken: null, email: null }));
   }, []);
 
+  const storeSession = useCallback((session: CognitoUserSession): void => {
+    setState({ isLoading: false, ...sessionToState(session) });
+  }, []);
+
   const signIn = useCallback(
-    async (email: string, password: string): Promise<SignInResult> => {
-      const result = await cognitoSignIn(email, password);
-      if (result.type === "success") {
-        setState({ isLoading: false, ...sessionToState(result.session) });
-      }
+    async (
+      entry: Entry,
+      email: string,
+      password: string,
+    ): Promise<SignInResult> => {
+      const result = await cognitoSignIn(entry, email, password);
+      if (result.type === "success") storeSession(result.session);
       return result;
     },
-    [],
+    [storeSession],
   );
 
   const completeNewPassword = useCallback(
@@ -81,26 +96,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user: CognitoUser,
       newPassword: string,
       userAttributes: Record<string, string>,
-    ): Promise<void> => {
-      const session = await cognitoCompleteNewPassword(
+    ): Promise<SignInResult> => {
+      const result = await cognitoCompleteNewPassword(
         user,
         newPassword,
         userAttributes,
       );
-      setState({ isLoading: false, ...sessionToState(session) });
+      if (result.type === "success") storeSession(result.session);
+      return result;
     },
-    [],
+    [storeSession],
   );
 
-  const signOut = useCallback((): void => {
-    cognitoSignOut();
+  const verifyTotpSetup = useCallback(
+    async (user: CognitoUser, code: string): Promise<void> => {
+      storeSession(await cognitoVerifyTotpSetup(user, code));
+    },
+    [storeSession],
+  );
+
+  const answerTotp = useCallback(
+    async (user: CognitoUser, code: string): Promise<void> => {
+      storeSession(await cognitoAnswerTotp(user, code));
+    },
+    [storeSession],
+  );
+
+  const signOut = useCallback(async (): Promise<void> => {
+    await cognitoSignOut();
     setState({ isLoading: false, idToken: null, email: null });
   }, []);
 
   // Kept the same object between renders, so the components that use it re-render only when the session changes.
   const value = useMemo(
-    () => ({ ...state, signIn, completeNewPassword, signOut }),
-    [state, signIn, completeNewPassword, signOut],
+    () => ({
+      ...state,
+      signIn,
+      completeNewPassword,
+      verifyTotpSetup,
+      answerTotp,
+      signOut,
+    }),
+    [state, signIn, completeNewPassword, verifyTotpSetup, answerTotp, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

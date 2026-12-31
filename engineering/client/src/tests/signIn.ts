@@ -4,7 +4,7 @@ import type { CognitoUserSession } from "amazon-cognito-identity-js";
 import { vi } from "vitest";
 
 import { useAuth } from "src/contexts/AuthContext";
-import { getCurrentSession } from "src/lib/auth";
+import { getCurrentSession, type Entry } from "src/lib/auth";
 
 /** The session of a signed-in user, whose ID token is `"valid-token"`. */
 export const SIGNED_IN_SESSION = {
@@ -32,8 +32,23 @@ export function signInWithEmail(email: string) {
     signOut: vi.fn(),
     signIn: vi.fn(),
     completeNewPassword: vi.fn(),
+    verifyTotpSetup: vi.fn(),
+    answerTotp: vi.fn(),
   });
   answerCurrentSessionAsSignedIn();
+}
+
+/** Signs the PA Jordan Sample in for a page test. The test file must mock what `signInWithEmail` names. */
+export function signInAsPa() {
+  signInWithEmail("jordan.sample@example.com");
+}
+
+/**
+ * Stores which sign-in page the person last used, the PA one or the staff one, under the key
+ * `src/lib/auth` reads it from.
+ */
+export function storeLastSignInEntry(entry: Entry) {
+  localStorage.setItem("pa-compact.signInEntry", entry);
 }
 
 /** Types `email` and `password` into the sign-in form on the page and presses Sign in. */

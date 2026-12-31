@@ -14,7 +14,7 @@ Dates count from the compact's today, so every status holds whenever the seed ru
 
 ## Who to sign in as
 
-Every login uses the password `Local-Passw0rd!` against the local Cognito mock.
+Every login uses the password `Local-Passw0rd!` against the local Cognito, then the code `just totp <email>` prints.
 
 | Email | Role | For |
 |---|---|---|
@@ -38,10 +38,11 @@ Each practitioner's surname names what they show. Kansas is the state of qualify
 |---|---|---|---|---|
 | Dana Draft | `draft` | | `expired` | not barred |
 | Sam Submitted | `submitted` | | `active` | not barred |
+| Rae Review | `submitted`; the end-to-end test of a state's review finds Rae eligible | | `active` | not barred |
 | Ira Info | `info_requested` | | `active`; a CO license `terminated` | not barred |
 | Ari Asked-Again | `info_requested` again, after a reply and a resubmit | | `active` | not barred |
 | Dee Denied | `denied` (NCCPA not current) | | `inactive` | not barred |
-| Wren Withdrawn | `withdrawn` | | `lapsed` | not barred |
+| Wren Withdrawn | `withdrawn` by Kansas, after a request went unanswered for 60 days | | `lapsed` | not barred |
 | Sol Superseded | `superseded`, then `eligible` for a change of SQL to MO | | `active` in KS and MO | not barred |
 | Avery Active | `eligible` | OK `issued`, privilege `active`; MO `submitted`; CO `pending_payment` | `active` | not barred; a closed SII report from MO |
 | Pia Expired | `eligible` | OK `issued`, privilege `expired`; MO `denied`; CO `withdrawn` | `active` | not barred |

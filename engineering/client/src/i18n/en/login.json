@@ -1,17 +1,43 @@
 {
   "pageTitle": "Sign in",
+  "paPageTitle": "Sign in as a PA",
+  "forgotPasswordPageTitle": "Reset your password",
+  "cantGetACodePageTitle": "If you can't get a sign-in code",
   "error": {
     "heading": "Error",
-    "signInFailed": "Sign in failed",
-    "passwordsDoNotMatch": "Passwords do not match",
-    "passwordChangeFailed": "Password change failed"
+    "incorrectEmailOrPassword": "The email address or password is incorrect.",
+    "passwordResetRequired": "You need to reset your password before you can sign in.",
+    "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+    "signInFailed": "Sign in failed. Try again.",
+    "passwordsDoNotMatch": "The passwords do not match.",
+    "passwordRejected": "The password does not meet the requirements.",
+    "passwordChangeFailed": "The password was not changed. Try again.",
+    "codeIncorrect": "That code is incorrect.",
+    "codeExpired": "That code has expired. Request a new one.",
+    "appCodeExpired": "That code has expired. Enter the next code your app shows.",
+    "codeNotAccepted": "The code was not accepted. Try again.",
+    "sendCodeFailed": "We could not send a code. Try again.",
+    "timedOut": "Your sign-in timed out. Sign in again.",
+    "notConfirmed": "Your email address isn't confirmed yet. Create an account with it again to get a new code.",
+    "emailInvalid": "Enter an email address like name@example.com.",
+    "signUpFailed": "We could not create your account. Try again."
   },
+  "passwordHint": "At least 12 characters, with an uppercase letter, a lowercase letter, and a number.",
+  "startOver": "Start over",
+  "forgotPassword": "Forgot password?",
   "signIn": {
+    "paEyebrow": "PAs",
     "heading": "Sign in",
     "email": "Email address",
     "password": "Password",
     "submit": "Sign in",
-    "submitting": "Signing in…"
+    "submitting": "Signing in…",
+    "noAccount": "Don't have an account?",
+    "createAccount": "Create an account"
+  },
+  "passwordChanged": {
+    "heading": "Password changed",
+    "text": "Sign in with your new password."
   },
   "newPassword": {
     "heading": "Set a new password",
@@ -20,5 +46,75 @@
     "confirmPassword": "Confirm new password",
     "submit": "Set password",
     "submitting": "Saving…"
+  },
+  "authenticator": {
+    "setupHeading": "Set up your sign-in code",
+    "codeHeading": "Enter your code",
+    "setupIntro": "Each time you sign in, you'll enter a code from an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+    "scan": "Scan this QR code with the app.",
+    "qrCodeTitle": "QR code for your authenticator app",
+    "openPrompt": "On this device, you can also ",
+    "openLink": "open it in your authenticator app",
+    "setupKeyPrompt": "Or enter this key in the app:",
+    "enterSetupCode": "Enter the 6-digit code the app shows.",
+    "enterCode": "Enter the 6-digit code from your authenticator app.",
+    "code": "6-digit code",
+    "submit": "Continue",
+    "submitting": "Checking…",
+    "cantGetACode": "Can't get a code?"
+  },
+  "reset": {
+    "heading": "Reset your password",
+    "intro": "Enter the email address you sign in with, and we'll send a code to it.",
+    "submit": "Send code",
+    "submitting": "Sending…",
+    "codeSent": "If {{email}} has an account, we've sent a code to it.",
+    "setHeading": "Set a new password",
+    "code": "Code",
+    "codeHint": "The code works for one hour.",
+    "backToSignIn": "Back to sign in"
+  },
+  "cantGetACode": {
+    "heading": "If you can't get a sign-in code",
+    "whereFrom": "Your sign-in code comes from the authenticator app you set up, such as Google Authenticator or Microsoft Authenticator.",
+    "whoToContactHeading": "If you've lost the app or the device it's on",
+    "whoToContact": "Contact {contact}. They'll check who you are before they reset your sign-in code.",
+    "whatNextHeading": "What happens next",
+    "whatNext": "Once your sign-in code is reset, sign in with your email address and password. You'll then set up a sign-in code again, with the app on your new device.",
+    "backToSignIn": "Back to sign in"
+  },
+  "createAccountPageTitle": "Create an account",
+  "createAccount": {
+    "heading": "Create an account",
+    "intro": "With an account, you can apply to join the PA Compact and then apply for Compact Privileges in other states.",
+    "submit": "Continue",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "closed": "Creating an account is not open yet.",
+    "check": {
+      "heading": "Is this email address right?",
+      "text": "We'll send a code to this address to confirm it's yours.",
+      "change": "Change",
+      "submit": "Create account",
+      "submitting": "Creating…"
+    },
+    "confirm": {
+      "heading": "Confirm your email address",
+      "text": "Enter the code we emailed to {{email}}. It works for 24 hours.",
+      "alreadyHaveAccount": "If you already have an account, ",
+      "signInInstead": "sign in instead",
+      "code": "Code",
+      "submit": "Confirm",
+      "submitting": "Confirming…",
+      "resend": "Send a new code",
+      "resent": "We've sent a new code to {{email}}."
+    }
+  },
+  "idle": {
+    "heading": "Are you still there?",
+    "text_one": "For your security, you'll be signed out in {{count}} second.",
+    "text_other": "For your security, you'll be signed out in {{count}} seconds.",
+    "staySignedIn": "Stay signed in",
+    "signedOut": "For your security, we signed you out. Sign in to continue."
   }
 }

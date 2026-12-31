@@ -65,6 +65,8 @@ beforeEach(() => {
     signOut,
     signIn: vi.fn(),
     completeNewPassword: vi.fn(),
+    verifyTotpSetup: vi.fn(),
+    answerTotp: vi.fn(),
   });
 });
 
@@ -133,6 +135,7 @@ describe("the header, navigation, and footer around every page", () => {
       "Upload license records",
       "Past uploads",
       "PA records",
+      "State contacts",
     ]);
   });
 
@@ -157,6 +160,7 @@ describe("the header, navigation, and footer around every page", () => {
       "Home",
       "PA records",
       "Settings",
+      "State contacts",
     ]);
     expect(screen.getByText("Taylor Sample")).toBeInTheDocument();
   });
