@@ -400,14 +400,14 @@ async def get_application_case(
     session: Session,
 ) -> Data[ApplicationCaseOut]:
     """Return one application for review, and record that the caller read it."""
-    application = await find_application_in_state(session, state_code, application_id)
+    application = await get_application_in_state_or_404(session, state_code, application_id)
     await audit_log.write_audit_entry(session, ctx, 'participation_application.read', application)
     await session.commit()
     may_write = Permission.WRITE in get_held_permissions(caller, state_code)
     return Data(data=await _build_case_response(session, application, may_write=may_write))
 
 
-async def find_application_in_state(
+async def get_application_in_state_or_404(
     session: AsyncSession, state_code: str, application_id: UUID, *, for_update: bool = False
 ) -> ParticipationApplication:
     """Return the state's application with this public ID. Raises ``404 NOT_FOUND`` when there is none, it is a draft, or it names another state.
@@ -431,6 +431,7 @@ async def _list_applications_in_statuses(
     statuses: tuple[ApplicationStatus, ...],
     query: PageQuery,
 ) -> Paged[ApplicationRowOut]:
+    """Return one page of the state's applications whose status is one of ``statuses``, sorted as ``query`` asks."""
     statement = select(ParticipationApplication).where(
         is_received_by_state(state_code), col(ParticipationApplication.status).in_(statuses)
     )
@@ -470,6 +471,7 @@ async def build_application_rows(
 async def _get_practitioners_by_id(
     session: AsyncSession, practitioner_ids: set[int]
 ) -> dict[int, Practitioner]:
+    """Return the practitioners with these IDs, keyed by ID."""
     statement = select(Practitioner).where(col(Practitioner.id).in_(practitioner_ids))
     practitioners = (await session.scalars(statement)).all()
     return {p.id: p for p in practitioners}  # type: ignore[misc]  # a loaded practitioner has its id
@@ -482,6 +484,10 @@ async def _build_application_row_fields(
     today: date,
     time_zone: ZoneInfo,
 ) -> dict[str, Any]:
+    """Return the fields of ``ApplicationRowOut`` for one application, which the list and the single application share.
+
+    ``today`` and ``time_zone`` are the compact's, which the ages and deadlines are counted in.
+    """
     opened_at: datetime = application.opened_at  # type: ignore[assignment]  # the database requires a received date on every application that is not a draft
     application_id: int = application.id  # type: ignore[assignment]  # a loaded application has its id
     requested_at = resubmit_by = None
@@ -511,6 +517,11 @@ def join_names(*parts: str | None) -> str:
 async def _build_case_response(
     session: AsyncSession, application: ParticipationApplication, *, may_write: bool
 ) -> ApplicationCaseOut:
+    """Build the whole application as a reviewer reads it.
+
+    ``may_write`` is whether the caller holds ``write`` in the state, which decides whether the
+    response says they may review the application.
+    """
     practitioner = await session.get_one(Practitioner, application.practitioner_id)
     today, time_zone = await get_compact_today(session), await get_reference_time_zone(session)
     application_id: int = application.id  # type: ignore[assignment]  # a loaded application has its id
@@ -537,6 +548,7 @@ async def _build_case_response(
 
 
 async def _list_denial_reasons_to_choose_from(session: AsyncSession) -> list[DenialReasonOut]:
+    """Return the reasons a reviewer may give for finding a PA not eligible, in the order they are offered."""
     return [
         DenialReasonOut(code=reason.code, label=reason.label)
         for reason in await list_eligibility_denial_reasons(session)
@@ -544,7 +556,7 @@ async def _list_denial_reasons_to_choose_from(session: AsyncSession) -> list[Den
 
 
 def _has_license_to_link(license: LicenseComparisonOut) -> bool:
-    """Whether the state, or FSMB, has a license under the number the PA gave."""
+    """Return whether the state, or FSMB, has a license under the number the PA gave."""
     reported = license.fsmb.licenses if license.fsmb else []
     return license.on_record is not None or any(found.number_matches for found in reported)
 
@@ -552,6 +564,7 @@ def _has_license_to_link(license: LicenseComparisonOut) -> bool:
 def _build_earlier_denial_response(
     practitioner: Practitioner, earlier: ParticipationApplication | None
 ) -> EarlierDenialOut | None:
+    """Build the response for ``earlier``, an application of the PA's the same state denied before, or None when there is none."""
     if earlier is None:
         return None
     return EarlierDenialOut(
@@ -562,6 +575,7 @@ def _build_earlier_denial_response(
 
 
 def _build_information_request_response(request: InformationRequest) -> InformationRequestOut:
+    """Build the response for one request the state made, with the PA's reply and its documents."""
     return InformationRequestOut(
         requested_at=request.requested_at,
         note=request.note,
@@ -574,7 +588,10 @@ def _build_information_request_response(request: InformationRequest) -> Informat
 async def _compare_claimed_license_with_record(
     session: AsyncSession, application: ParticipationApplication
 ) -> LicenseComparisonOut:
-    """The API decides whether the license matches the record, so every client shows the same answer."""
+    """Return the license the PA gave beside the state's record of it and FSMB's, with whether the number and expiry match.
+
+    A record that is linked to another PA does not count as a match.
+    """
     license = await find_license_on_record(
         session, application.sql_state_code, application.claimed_license_number
     )
@@ -621,7 +638,11 @@ async def _build_fsmb_lookup(
 def _compare_claimed_license_with_fsmb_license(
     application: ParticipationApplication, license: dict[str, Any]
 ) -> FsmbLicenseOut:
-    """The number is compared without surrounding spaces and in capitals, as it is with the state's record."""
+    """Return one license FSMB reported, with whether its number and expiry match what the PA gave.
+
+    ``license`` is one entry of a stored FSMB answer. The numbers are compared without
+    surrounding spaces and in capitals, as they are with the state's record.
+    """
     expires_on = license['expiration_date']
     claimed_expires_on = application.claimed_license_expires_on
     license_number = _normalize_license_number(license['license_number'])
@@ -640,12 +661,14 @@ def _compare_claimed_license_with_fsmb_license(
 
 
 def _normalize_license_number(license_number: str | None) -> str | None:
+    """Return the license number without surrounding spaces and in capitals, or None when none is given."""
     return license_number.strip().upper() if license_number else None
 
 
 async def _build_license_on_record(
     session: AsyncSession, license: QualifyingLicense
 ) -> LicenseOnRecordOut:
+    """Build the response for the state's own record of a license, with whether it is in effect today."""
     status = await session.scalar(
         select(QualifyingLicenseStatus.status).where(
             col(QualifyingLicenseStatus.qualifying_license_id) == license.id
@@ -695,12 +718,13 @@ async def _build_certification_lookup(
         certified_on=found.get('certification_date'),
         expires_on=found.get('expiration_date'),
         last_name_differs=lookup.outcome == LookupOutcome.FOUND
-        and _normalize_name(found.get('last_name'))
-        != _normalize_name(practitioner.legal_last_name),
+        and _trim_and_casefold_name(found.get('last_name'))
+        != _trim_and_casefold_name(practitioner.legal_last_name),
     )
 
 
-def _normalize_name(name: str | None) -> str:
+def _trim_and_casefold_name(name: str | None) -> str:
+    """Return ``name`` without surrounding spaces and with its capitals folded, so two spellings compare equal. None is ''."""
     return (name or '').strip().casefold()
 
 
