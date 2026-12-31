@@ -24,7 +24,7 @@ interface Received {
   stateName: string;
 }
 
-/** Shown after the PA submits: a confirmation that the application was received, and what the state of qualifying license does next. */
+/** Shown after the PA submits or resubmits: a confirmation that the application was received, and what the state of qualifying license does next. */
 function ReceivedPage() {
   const { t } = useTranslation("application");
   const router = useRouter();
@@ -53,7 +53,12 @@ function ReceivedPage() {
     };
   }, [router]);
 
-  const steps = ["next1", "next2", "next3", "next4"] as const;
+  // The state's request for information stays on the application after the PA answers it, so a
+  // submitted application that has one was resubmitted.
+  const resubmitted = received?.application.request_note != null;
+  const steps = resubmitted
+    ? (["again1", "again2", "next3", "next4"] as const)
+    : (["next1", "next2", "next3", "next4"] as const);
 
   return (
     <div className="usa-section">
@@ -69,13 +74,24 @@ function ReceivedPage() {
               <>
                 <AlertBanner
                   type="success"
-                  heading={t("received.heading")}
+                  heading={t(
+                    resubmitted
+                      ? "received.resubmittedHeading"
+                      : "received.heading",
+                  )}
                   headingLevel="h1"
                 >
-                  {t("received.applied", {
-                    date: formatDate(String(received.application.opened_at)),
-                    state: received.stateName,
-                  })}
+                  {resubmitted
+                    ? t("received.resubmitted", {
+                        date: formatDate(String(received.application.sworn_at)),
+                        state: received.stateName,
+                      })
+                    : t("received.applied", {
+                        date: formatDate(
+                          String(received.application.opened_at),
+                        ),
+                        state: received.stateName,
+                      })}
                 </AlertBanner>
                 <h2>{t("received.nextHeading")}</h2>
                 <ProcessList>

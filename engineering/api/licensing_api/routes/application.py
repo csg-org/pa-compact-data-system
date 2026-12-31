@@ -18,8 +18,10 @@ from sqlmodel import col, select
 
 from licensing_api.consts import StateCode
 from licensing_api.context import ChangeContext, get_change_context
+from licensing_api.days import get_reference_time_zone
 from licensing_api.dependencies import get_db_session
 from licensing_api.errors import AppError, ErrorCode
+from licensing_api.information_request import get_latest_information_request, get_resubmit_by_date
 from licensing_api.permissions import Permission, require
 from licensing_api.practitioners import get_own_practitioner_id
 from licensing_api.repo.application_transition import (
@@ -37,12 +39,14 @@ from licensing_api.repo.base import utc_now
 from licensing_api.repo.document import Document, DocumentOwnerType, ScanStatus
 from licensing_api.repo.document_owner import attach_document_to_owner
 from licensing_api.repo.domain_event import EventType
+from licensing_api.repo.history import ParticipationApplicationHistory
 from licensing_api.repo.participation_application import (
     OPEN_APPLICATION_STATUSES,
     ApplicationKind,
     ApplicationStatus,
     ParticipationApplication,
 )
+from licensing_api.repo.practitioner import Practitioner
 from licensing_api.repo.state import State
 from licensing_api.repo.user import User
 from licensing_api.responses import Data, example
@@ -55,6 +59,9 @@ ApplicationId = Annotated[UUID, Path(description="The application's ID")]
 # The statuses in which the PA may change their answers: the ones in which the state of
 # qualifying license is not reviewing the application.
 _EDITABLE_STATUSES = frozenset({ApplicationStatus.DRAFT, ApplicationStatus.INFO_REQUESTED})
+# The kind the client gives the document a PA uploads in reply to a state's request for
+# information on their application.
+_INFORMATION_RESPONSE_KIND = 'information_response'
 
 _EXAMPLE_ID = UUID('3d7e2a91-6b0c-4f58-a2e4-9c1b8f0d5e36')
 _EXAMPLE_ACCEPTED_AT = datetime.fromisoformat('2026-11-12T15:04:05Z')
@@ -75,7 +82,13 @@ class AcceptedAttestation(BaseModel):
 class ApplicationOut(BaseModel):
     """A participation application as its PA sees it.
 
-    ``request_note`` is the latest request for information from the state of qualifying license.
+    ``request_note`` is the latest request for information from the state of qualifying license,
+    and ``response_note`` the PA's reply.
+    While the application waits on information, ``requested_at`` says when that state asked,
+    ``resubmit_by`` the last day it must have the answer (Rule 3 §3.7(a)(1)), and ``attestations``
+    holds only what the PA accepted since the request reached them. ``response_document`` is the
+    document the PA has uploaded to send with their reply, whatever its ``scan_status``, or null
+    when they have uploaded none. ``documents`` holds what earlier submissions sent.
     """
 
     model_config = ConfigDict(
@@ -90,6 +103,10 @@ class ApplicationOut(BaseModel):
             claimed_license_expires_on=date(2027, 12, 31),
             opened_at=None,
             request_note=None,
+            response_note=None,
+            response_document=None,
+            requested_at=None,
+            resubmit_by=None,
             withdrawn_at=None,
             sworn_at=None,
             attestations=[],
@@ -105,6 +122,10 @@ class ApplicationOut(BaseModel):
     claimed_license_expires_on: date | None
     opened_at: datetime | None
     request_note: str | None
+    response_note: str | None
+    response_document: DocumentOut | None
+    requested_at: datetime | None
+    resubmit_by: date | None
     withdrawn_at: datetime | None
     sworn_at: datetime | None
     attestations: list[AcceptedAttestation]
@@ -120,7 +141,10 @@ class ApplicationCreate(BaseModel):
 
 
 class ApplicationUpdate(BaseModel):
-    """The fields a wizard step saves. Omitted fields keep their value; ``sql_state_code`` changes only in a draft."""
+    """The fields a wizard step saves. Omitted fields keep their value.
+
+    ``sql_state_code`` changes only in a draft, and ``response_note`` only while waiting on information.
+    """
 
     model_config = ConfigDict(
         extra='forbid',
@@ -134,6 +158,9 @@ class ApplicationUpdate(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)] | None
     ) = None
     claimed_license_expires_on: date | None = None
+    response_note: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] | None
+    ) = None
 
 
 class AttestationAccept(BaseModel):
@@ -242,7 +269,8 @@ async def get_my_application(
     name='Save my application',
     description=(
         "Saves a wizard step's answers while the application is a draft or waiting on information. "
-        '`409 INVALID_TRANSITION` otherwise, or when changing the state after submitting.'
+        '`409 INVALID_TRANSITION` otherwise, when changing the state after submitting, or when replying '
+        'to a request the state of qualifying license has not made.'
     ),
 )
 async def save_my_application(
@@ -271,6 +299,12 @@ async def save_my_application(
                 ],
             )
         await _require_state_is_active(session, changes['sql_state_code'])
+    if 'response_note' in changes:
+        if application.status != ApplicationStatus.INFO_REQUESTED:
+            raise AppError(
+                409, ErrorCode.InvalidTransition, ['Only a request for information takes a reply']
+            )
+        changes['response_note'] = changes['response_note'] or None
     for name, value in changes.items():
         setattr(application, name, value)
     application.updated_by = ctx.user_id
@@ -284,7 +318,8 @@ async def save_my_application(
     name='Accept an attestation',
     description=(
         'Records that you accepted this version of an attestation. `409 ATTESTATIONS_OUT_OF_DATE` when a newer '
-        'version exists: read it and accept that one.'
+        'version exists: read it and accept that one. After a request for information, accept each one '
+        'again to resubmit.'
     ),
 )
 async def accept_attestation(
@@ -312,7 +347,13 @@ async def accept_attestation(
     )
     if latest != body.version:
         raise AppError(409, ErrorCode.AttestationsOutOfDate, [body.code])
-    await accept_participation_attestation(session, ctx, _application_id(application), attestation)
+    await accept_participation_attestation(
+        session,
+        ctx,
+        _application_id(application),
+        attestation,
+        since=await _get_acceptance_cutoff(session, application),
+    )
     await session.commit()
     return Data(data=await _application_response(session, application))
 
@@ -323,9 +364,12 @@ async def accept_attestation(
     description=(
         'Sends a draft to the state of qualifying license, or resubmits one waiting on information, in one '
         'transaction. Refused with `409 INVALID_TRANSITION`, `409 STATE_NOT_LIVE`, or '
-        '`409 ATTESTATIONS_OUT_OF_DATE` (the codes to accept are in `details`), `404` for a document '
-        'that is not your unattached upload, and `409 DOCUMENT_NOT_CLEAN` for one whose malware scan is '
-        'not finished or not clean (the file names are in `details`).'
+        '`409 ATTESTATIONS_OUT_OF_DATE` (the codes to accept are in `details`; a resubmission needs each '
+        'accepted since the request), `404` for a document that is not your unattached upload, and '
+        '`409 DOCUMENT_NOT_CLEAN` for one whose malware scan is not finished or not clean (the file '
+        "names are in `details`). A resubmission takes only the application's `response_document`: "
+        '`404` for any other, `409 DOCUMENT_SCAN_NOT_FINISHED` while its malware scan is running, and '
+        '`409 DOCUMENT_NOT_CLEAN` once the scan has refused it.'
     ),
 )
 async def submit_my_application(
@@ -349,9 +393,16 @@ async def submit_my_application(
             [f'An application that is {application.status} cannot be submitted'],
         )
     await _require_state_is_active(session, application.sql_state_code)
-    stale = await get_out_of_date_attestation_codes(session, _application_id(application))
+    request_saved_at = await _get_acceptance_cutoff(session, application)
+    stale = await get_out_of_date_attestation_codes(
+        session, _application_id(application), since=request_saved_at
+    )
     if stale:
         raise AppError(409, ErrorCode.AttestationsOutOfDate, list(stale))
+    if request_saved_at is not None:
+        await _require_only_the_information_response_upload(
+            session, caller, body.document_ids, request_saved_at
+        )
     documents = await _get_clean_unattached_uploads(session, caller, body.document_ids)
     now = utc_now()
     fields = {'sworn_name': body.sworn_name, 'sworn_at': now}
@@ -434,6 +485,29 @@ async def _find_own_application(
     return application
 
 
+async def _get_open_information_request(
+    session: AsyncSession, application: ParticipationApplication
+) -> ParticipationApplicationHistory | None:
+    """Return the history row for the state's latest request for information, or None when the application is not waiting on one."""
+    if application.status != ApplicationStatus.INFO_REQUESTED:
+        return None
+    return await get_latest_information_request(session, _application_id(application))
+
+
+async def _get_acceptance_cutoff(
+    session: AsyncSession, application: ParticipationApplication
+) -> datetime | None:
+    """Return the time after which the PA must have accepted each attestation for it to count, or None when every acceptance counts.
+
+    While the application waits on information, this is the time the state's latest request
+    was saved: the PA accepts each attestation again before resubmitting. It is the time the
+    request was saved, not the time it took effect, because a request dated in the past would
+    otherwise let earlier acceptances count.
+    """
+    request = await _get_open_information_request(session, application)
+    return request.changed_at if request else None
+
+
 def _require_application_is_editable(application: ParticipationApplication) -> None:
     if application.status not in _EDITABLE_STATUSES:
         raise AppError(
@@ -475,18 +549,91 @@ async def _get_clean_unattached_uploads(
     return documents
 
 
+async def _require_only_the_information_response_upload(
+    session: AsyncSession, caller: User, document_ids: list[UUID], request_saved_at: datetime
+) -> None:
+    """Raise unless a resubmission sends no document, or only the one the caller uploaded in reply to the state's request.
+
+    ``request_saved_at`` is when the state's request for information was saved. A resubmission
+    takes only the reply, so that a file the caller replaced, or one uploaded for something
+    else, is never sent. Raises ``404 NOT_FOUND`` for any other ID,
+    ``409 DOCUMENT_SCAN_NOT_FINISHED`` while the reply's malware scan is running, and
+    ``409 DOCUMENT_NOT_CLEAN`` when the scan refused it.
+    """
+    if not document_ids:
+        return
+    reply = await _get_information_response_upload(session, caller.id, request_saved_at)
+    if reply is None or set(document_ids) != {reply.public_id}:
+        raise AppError(404, ErrorCode.NotFound, ['No such document'])
+    if reply.scan_status == ScanStatus.PENDING:
+        raise AppError(409, ErrorCode.DocumentScanNotFinished, [reply.file_name])
+    if reply.scan_status != ScanStatus.CLEAN:
+        raise AppError(409, ErrorCode.DocumentNotClean, [reply.file_name])
+
+
+async def _get_user_id_of_applicant(
+    session: AsyncSession, application: ParticipationApplication
+) -> int:
+    """Return the ID of the user the PA who owns ``application`` signs in as."""
+    statement = select(col(Practitioner.user_id)).where(
+        col(Practitioner.id) == application.practitioner_id
+    )
+    return (await session.scalars(statement)).one()
+
+
+async def _get_information_response_upload(
+    session: AsyncSession, uploader_user_id: int, request_saved_at: datetime
+) -> Document | None:
+    """Return the document a PA uploaded in reply to a state's request for information, or None when they uploaded none.
+
+    ``uploader_user_id`` is the user the PA signs in as, and ``request_saved_at`` is when the
+    request was saved. The reply takes one document, so this is the newest one of kind
+    ``information_response`` that the PA uploaded since then and that is not attached to a
+    record. An older one is a file the PA replaced. The document's malware scan may be
+    unfinished, or may have refused the file.
+    """
+    statement = (
+        select(Document)
+        .where(
+            col(Document.created_by) == uploader_user_id,
+            col(Document.kind) == _INFORMATION_RESPONSE_KIND,
+            col(Document.created_at) > request_saved_at,
+            col(Document.owner_type).is_(None),
+            col(Document.uploaded_in_state).is_(None),
+        )
+        .order_by(col(Document.created_at).desc(), col(Document.id).desc())
+        .limit(1)
+    )
+    return (await session.scalars(statement)).one_or_none()
+
+
 async def _application_response(
     session: AsyncSession, application: ParticipationApplication
 ) -> ApplicationOut:
-    """Build the response body for one application: its fields, the attestations the PA accepted, and its documents."""
+    """Build the response body for one application: its fields, the attestations the PA accepted, and its documents.
+
+    While the application waits on information, only the attestations accepted since the
+    state's request are included.
+    """
+    request = await _get_open_information_request(session, application)
+    # The document the PA has uploaded in reply to the state's request, if any.
+    response_document = (
+        await _get_information_response_upload(
+            session, await _get_user_id_of_applicant(session, application), request.changed_at
+        )
+        if request
+        else None
+    )
+    statement = select(ParticipationApplicationAttestation).where(
+        col(ParticipationApplicationAttestation.participation_application_id) == application.id
+    )
+    if request is not None:
+        statement = statement.where(
+            col(ParticipationApplicationAttestation.accepted_at) > request.changed_at
+        )
     accepted = (
         await session.scalars(
-            select(ParticipationApplicationAttestation)
-            .where(
-                col(ParticipationApplicationAttestation.participation_application_id)
-                == application.id
-            )
-            .order_by(
+            statement.order_by(
                 col(ParticipationApplicationAttestation.attestation_code),
                 col(ParticipationApplicationAttestation.attestation_version),
             )
@@ -503,9 +650,18 @@ async def _application_response(
             .order_by(col(Document.created_at), col(Document.id))
         )
     ).all()
+    waiting = application.status == ApplicationStatus.INFO_REQUESTED
     return ApplicationOut.model_validate(
         {
             **application.model_dump(),
+            'response_document': response_document
+            and DocumentOut.model_validate(response_document),
+            'requested_at': request.took_effect_at if request else None,
+            'resubmit_by': get_resubmit_by_date(
+                application.opened_at, await get_reference_time_zone(session)
+            )
+            if waiting and application.opened_at
+            else None,
             'attestations': [
                 AcceptedAttestation(
                     code=row.attestation_code,

@@ -304,9 +304,168 @@ def test_the_timeline_has_a_step_for_each_status_change_and_none_for_other_chang
     _run_on_app_event_loop(client, _submit_request_information_then_change_license_number)
 
     [application] = _read_dashboard(client, auth_header, email)['applications']
-    assert [(step['status'], step['note']) for step in application['timeline']] == [
-        ('submitted', None),
-        ('info_requested', _INFORMATION_REQUEST_NOTE),
+    assert [(step['kind'], step['status'], step['note']) for step in application['timeline']] == [
+        ('applied', 'submitted', None),
+        ('info_requested', 'info_requested', _INFORMATION_REQUEST_NOTE),
+    ]
+
+
+def test_an_application_waiting_on_information_shows_the_last_day_to_resubmit(
+    client, auth_header, route_db_session, pa
+):
+    email, practitioner = pa
+
+    async def _submit_then_request_information() -> None:
+        application = await _insert_submitted_application(route_db_session, practitioner)
+        await _request_information(route_db_session, application, _INFORMATION_REQUEST_NOTE)
+
+    _run_on_app_event_loop(client, _submit_then_request_information)
+
+    [application] = _read_dashboard(client, auth_header, email)['applications']
+    # The application was opened at _OPENED_AT: midnight UTC on Oct 1, which is Sep 30 in the
+    # compact's time zone. The last day is 60 days later (Rule 3 §3.7(a)(1)).
+    assert application['resubmit_by'] == '2026-11-29'
+
+
+def test_the_timeline_names_a_resubmission_and_a_withdrawal_by_the_pa(
+    client, auth_header, route_db_session, pa
+):
+    email, practitioner = pa
+
+    async def _submit_request_information_resubmit_then_withdraw_as_the_pa() -> None:
+        application = await _insert_submitted_application(route_db_session, practitioner)
+        await _request_information(route_db_session, application, _INFORMATION_REQUEST_NOTE)
+        await _move_application(
+            route_db_session,
+            application,
+            ApplicationStatus.SUBMITTED,
+            EventType.APPLICATION_RESUBMITTED,
+            practitioner.user_id,
+        )
+        await _move_application(
+            route_db_session,
+            application,
+            ApplicationStatus.WITHDRAWN,
+            EventType.APPLICATION_WITHDRAWN,
+            practitioner.user_id,
+            withdrawn_at=_OPENED_AT,
+        )
+
+    _run_on_app_event_loop(client, _submit_request_information_resubmit_then_withdraw_as_the_pa)
+
+    [application] = _read_dashboard(client, auth_header, email)['applications']
+    assert [step['kind'] for step in application['timeline']] == [
+        'applied',
+        'info_requested',
+        'resubmitted',
+        'withdrawn_by_pa',
+    ]
+
+
+def test_an_application_withdrawn_while_waiting_on_information_has_no_last_day_to_resubmit(
+    client, auth_header, route_db_session, pa
+):
+    email, practitioner = pa
+
+    async def _submit_request_information_then_withdraw() -> None:
+        application = await _insert_submitted_application(route_db_session, practitioner)
+        await _request_information(route_db_session, application, _INFORMATION_REQUEST_NOTE)
+        await _move_application(
+            route_db_session,
+            application,
+            ApplicationStatus.WITHDRAWN,
+            EventType.APPLICATION_WITHDRAWN,
+            practitioner.user_id,
+            withdrawn_at=_OPENED_AT,
+        )
+
+    _run_on_app_event_loop(client, _submit_request_information_then_withdraw)
+
+    [application] = _read_dashboard(client, auth_header, email)['applications']
+    assert application['resubmit_by'] is None
+
+
+def test_each_information_request_in_the_timeline_keeps_its_own_note_even_when_two_are_worded_alike(
+    client, auth_header, route_db_session, pa
+):
+    email, practitioner = pa
+    notes = [_INFORMATION_REQUEST_NOTE, _INFORMATION_REQUEST_NOTE, 'Sign page 2.']
+
+    async def _submit_then_request_information_three_times() -> None:
+        application = await _insert_submitted_application(route_db_session, practitioner)
+        await _request_information(route_db_session, application, notes[0])
+        for note in notes[1:]:
+            await _move_application(
+                route_db_session,
+                application,
+                ApplicationStatus.SUBMITTED,
+                EventType.APPLICATION_RESUBMITTED,
+                practitioner.user_id,
+            )
+            await _request_information(route_db_session, application, note)
+
+    _run_on_app_event_loop(client, _submit_then_request_information_three_times)
+
+    [application] = _read_dashboard(client, auth_header, email)['applications']
+    assert [(step['kind'], step['note']) for step in application['timeline']] == [
+        ('applied', None),
+        ('info_requested', notes[0]),
+        ('resubmitted', None),
+        ('info_requested', notes[1]),
+        ('resubmitted', None),
+        ('info_requested', notes[2]),
+    ]
+
+
+def test_the_first_step_of_a_second_application_is_named_applied_again(
+    client, auth_header, route_db_session, pa
+):
+    email, practitioner = pa
+
+    async def _submit_and_withdraw_one_application_then_submit_another() -> None:
+        first = await _insert_submitted_application(route_db_session, practitioner)
+        await _move_application(
+            route_db_session,
+            first,
+            ApplicationStatus.WITHDRAWN,
+            EventType.APPLICATION_WITHDRAWN,
+            practitioner.user_id,
+            withdrawn_at=_OPENED_AT,
+        )
+        await _insert_submitted_application(route_db_session, practitioner)
+
+    _run_on_app_event_loop(client, _submit_and_withdraw_one_application_then_submit_another)
+
+    second, first = _read_dashboard(client, auth_header, email)['applications']
+    assert [step['kind'] for step in second['timeline']] == ['applied_again']
+    assert [step['kind'] for step in first['timeline']] == ['applied', 'withdrawn_by_pa']
+
+
+def test_a_withdrawal_by_the_system_user_is_named_withdrawn_by_deadline(
+    client, auth_header, route_db_session, pa
+):
+    """The system user withdraws an application when the days to answer a request for information run out (Rule 3 §3.7(a)(1))."""
+    email, practitioner = pa
+
+    async def _submit_request_information_then_withdraw_as_the_system_user() -> None:
+        application = await _insert_submitted_application(route_db_session, practitioner)
+        await _request_information(route_db_session, application, _INFORMATION_REQUEST_NOTE)
+        await _move_application(
+            route_db_session,
+            application,
+            ApplicationStatus.WITHDRAWN,
+            EventType.APPLICATION_WITHDRAWN,
+            await get_system_user_id(route_db_session),
+            withdrawn_at=_OPENED_AT,
+        )
+
+    _run_on_app_event_loop(client, _submit_request_information_then_withdraw_as_the_system_user)
+
+    [application] = _read_dashboard(client, auth_header, email)['applications']
+    assert [step['kind'] for step in application['timeline']] == [
+        'applied',
+        'info_requested',
+        'withdrawn_by_deadline',
     ]
 
 

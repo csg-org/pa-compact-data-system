@@ -120,24 +120,36 @@ export const acceptAttestation = (
     }),
   );
 
-/** Submits the application, or resubmits it. `swornName` is the name the PA typed under the sworn statement. */
-export const submitApplication = (applicationId: string, swornName: string) =>
+/**
+ * Submits the application, or resubmits it. `swornName` is the name the PA typed under the sworn
+ * statement. `documentIds` are the uploads to send with it. A resubmission takes only the
+ * application's `response_document`, and the API refuses it unless its scan found it clean.
+ */
+export const submitApplication = (
+  applicationId: string,
+  swornName: string,
+  documentIds: string[] = [],
+) =>
   responseDataOrThrow(
     api.POST("/api/me/applications/{application_id}/submit", {
       params: { path: { application_id: applicationId } },
-      body: { sworn: true, sworn_name: swornName },
+      body: { sworn: true, sworn_name: swornName, document_ids: documentIds },
     }),
   );
 
-/** Returns whether the PA accepted this attestation, at its current version, on this application. */
+/**
+ * Returns whether the PA accepted this attestation, at its current version, on this application.
+ * After the state asks for more information, the API lists only the attestations accepted since
+ * it asked, so the PA accepts each again before resubmitting.
+ */
 export function hasAcceptedAttestation(
   application: Application,
   attestation: Attestation,
 ) {
   return application.attestations.some(
-    (acceptedAttestation) =>
-      acceptedAttestation.code === attestation.code &&
-      acceptedAttestation.version === attestation.version,
+    (accepted) =>
+      accepted.code === attestation.code &&
+      accepted.version === attestation.version,
   );
 }
 

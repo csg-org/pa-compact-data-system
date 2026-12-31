@@ -7,11 +7,16 @@ for information says only that a request is waiting.
 
 from __future__ import annotations
 
+from datetime import datetime
+from typing import cast
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, or_, select
 
 from licensing_api.context import ChangeContext
+from licensing_api.days import get_reference_time_zone
 from licensing_api.events import handler
+from licensing_api.information_request import get_resubmit_by_date
 from licensing_api.notifications.recipients import (
     get_commission_ops_recipients,
     get_practitioner_recipient_from_id,
@@ -70,12 +75,17 @@ async def send_application_submitted(
 async def send_application_info_requested(
     session: AsyncSession, ctx: ChangeContext, event: DomainEvent
 ) -> None:
-    """Tell the PA the state needs more from them. The email is a link and never quotes the note."""
+    """Tell the PA the state needs more from them, and by when. The email is a link and never quotes the note."""
     application = await _get_application_for_event(session, event)
     pa = await get_practitioner_recipient_from_id(session, application.practitioner_id)
+    # The state asks only about an application it received, so opened_at is set.
+    opened_at = cast(datetime, application.opened_at)
     context = {
         'first_name': pa.first_name,
         'state_name': await get_state_name(session, application.sql_state_code),
+        'resubmit_by': get_resubmit_by_date(
+            opened_at, await get_reference_time_zone(session)
+        ).isoformat(),
     }
     await queue_email_to_recipients(
         session, ctx, event, 'application_info_requested', [pa.recipient], context

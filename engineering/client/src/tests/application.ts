@@ -1,3 +1,6 @@
+import { screen, within } from "@testing-library/react";
+import { expect } from "vitest";
+
 import type {
   Application,
   Attestation,
@@ -20,12 +23,26 @@ export function makeApplication(
     claimed_license_expires_on: null,
     opened_at: null,
     request_note: null,
+    response_note: null,
+    requested_at: null,
+    resubmit_by: null,
     withdrawn_at: null,
     sworn_at: null,
     attestations: [],
     documents: [],
+    response_document: null,
     ...overrides,
   };
+}
+
+/** ``fields`` as Kansas verified them on Oct 20, 2026. */
+export function verifiedByKansas(...fields: string[]): Profile["verified"] {
+  return Object.fromEntries(
+    fields.map((field) => [
+      field,
+      { state_code: "KS", verified_at: "2026-10-20T15:00:00Z" },
+    ]),
+  );
 }
 
 /** A PA who has registered and entered nothing else. */
@@ -37,7 +54,7 @@ export function makeProfile(overrides: Partial<Profile> = {}): Profile {
     residence: null,
     nccpa_certification_number: null,
     other_names: [],
-    verified_fields: [],
+    verified: {},
     ...overrides,
   };
 }
@@ -81,4 +98,13 @@ export function errorResponse(
   details: string[] = [],
 ) {
   return Response.json({ code, details }, { status });
+}
+
+/** Waits for the error summary, checks that its heading is `heading`, and returns the text of each of its links. */
+export async function errorSummaryLinks(heading: string) {
+  const summary = await screen.findByRole("alert");
+  expect(within(summary).getByRole("heading")).toHaveTextContent(heading);
+  return within(summary)
+    .getAllByRole("link")
+    .map((link) => link.textContent);
 }

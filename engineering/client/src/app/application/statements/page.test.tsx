@@ -2,11 +2,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Application } from "src/lib/application";
 import {
   APPLICATION_ID,
   ATTESTATIONS,
   STATES,
   errorResponse,
+  errorSummaryLinks,
   makeApplication,
   successResponse,
 } from "src/tests/application";
@@ -73,6 +75,39 @@ async function checkEveryStatementAndSign() {
   );
 }
 
+const REPLY_UPLOAD = {
+  id: "d1",
+  kind: "information_response",
+  file_name: "nccpa.pdf",
+  content_type: "application/pdf",
+  size_bytes: 10,
+  created_at: "2026-10-20T15:00:00Z",
+};
+
+/**
+ * Answers the request for the PA's applications with one the state asked for information on.
+ * `responseDocument` is the document the PA uploaded in reply, or null when they uploaded none.
+ */
+function informationRequestedWith(
+  responseDocument: Application["response_document"],
+) {
+  return {
+    "GET /api/me/applications": successResponse([
+      makeApplication({
+        status: "info_requested",
+        requested_at: "2026-10-19T15:00:00Z",
+        attestations: [],
+        response_document: responseDocument,
+      }),
+    ]),
+  };
+}
+
+const INFORMATION_REQUESTED_WITH_A_CLEAN_UPLOAD = informationRequestedWith({
+  ...REPLY_UPLOAD,
+  scan_status: "clean",
+});
+
 describe("the application's statements and submit step", () => {
   it("accepts each statement, then submits with the typed name, when every box is checked", async () => {
     const fetchSpy = routeStatementsPageRequests();
@@ -103,8 +138,164 @@ describe("the application's statements and submit step", () => {
     ]);
     expect(
       await requestBodiesSentTo(fetchSpy, SUBMIT_APPLICATION_ROUTE),
-    ).toEqual([{ sworn: true, sworn_name: "Jordan Alex Sample" }]);
+    ).toEqual([
+      { sworn: true, sworn_name: "Jordan Alex Sample", document_ids: [] },
+    ]);
     await expectNoAxeViolations(container);
+  });
+
+  it("starts a resubmission with every statement unchecked", async () => {
+    routeStatementsPageRequests(INFORMATION_REQUESTED_WITH_A_CLEAN_UPLOAD);
+    const { container } = render(<Page />);
+
+    expect(
+      await screen.findByText(
+        "You're resubmitting, so agree to the statements and sign again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("checkbox").filter((box) => box.matches(":checked")),
+    ).toEqual([]);
+    await expectNoAxeViolations(container);
+  });
+
+  it("accepts every statement again, and sends the id of the PA's clean reply upload, when resubmitting", async () => {
+    const fetchSpy = routeStatementsPageRequests(
+      INFORMATION_REQUESTED_WITH_A_CLEAN_UPLOAD,
+    );
+    render(<Page />);
+    await checkEveryStatementAndSign();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Resubmit application" }),
+    );
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/application/received"),
+    );
+    expect(
+      await requestBodiesSentTo(fetchSpy, ACCEPT_STATEMENT_ROUTE),
+    ).toHaveLength(ATTESTATIONS.length);
+    expect(
+      await requestBodiesSentTo(fetchSpy, SUBMIT_APPLICATION_ROUTE),
+    ).toEqual([
+      { sworn: true, sworn_name: "Jordan Alex Sample", document_ids: ["d1"] },
+    ]);
+  });
+
+  // The first step shows only a clean upload as uploaded. An upload that failed, or that the
+  // scan refused, stays pending, infected, or error for good, and must not be sent.
+  it.each([
+    ["is still pending", { ...REPLY_UPLOAD, scan_status: "pending" as const }],
+    ["found a virus", { ...REPLY_UPLOAD, scan_status: "infected" as const }],
+    ["failed", { ...REPLY_UPLOAD, scan_status: "error" as const }],
+  ])(
+    "resubmits with no document when the reply upload's scan %s",
+    async (_, responseDocument) => {
+      const fetchSpy = routeStatementsPageRequests(
+        informationRequestedWith(responseDocument),
+      );
+      render(<Page />);
+      await checkEveryStatementAndSign();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Resubmit application" }),
+      );
+
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith("/application/received"),
+      );
+      expect(
+        await requestBodiesSentTo(fetchSpy, SUBMIT_APPLICATION_ROUTE),
+      ).toEqual([
+        { sworn: true, sworn_name: "Jordan Alex Sample", document_ids: [] },
+      ]);
+    },
+  );
+
+  it("resubmits with no document when the PA uploaded none", async () => {
+    const fetchSpy = routeStatementsPageRequests(
+      informationRequestedWith(null),
+    );
+    render(<Page />);
+    await checkEveryStatementAndSign();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Resubmit application" }),
+    );
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/application/received"),
+    );
+    expect(
+      await requestBodiesSentTo(fetchSpy, SUBMIT_APPLICATION_ROUTE),
+    ).toEqual([
+      { sworn: true, sworn_name: "Jordan Alex Sample", document_ids: [] },
+    ]);
+  });
+
+  it("lists the missing answers, and sends nothing, when the PA submits without them", async () => {
+    const fetchSpy = routeStatementsPageRequests();
+    const { container } = render(<Page />);
+
+    await checkBoxLabelled("I understand");
+    await checkBoxLabelled(
+      "I swear that the information in this application is true and accurate.",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Submit application" }),
+    );
+
+    expect(
+      await errorSummaryLinks(
+        "Complete these items to submit your application:",
+      ),
+    ).toEqual([
+      "Check the boxes to agree to the statements.",
+      "Type your full legal name to sign.",
+    ]);
+    expect(
+      screen.getByRole("group", { name: "Agree to the statements *" }),
+    ).toHaveAccessibleDescription(
+      "Check the boxes to agree to the statements.",
+    );
+    await userEvent.click(
+      screen.getByRole("link", {
+        name: "Check the boxes to agree to the statements.",
+      }),
+    );
+    expect(
+      screen.getByRole("checkbox", {
+        name: "I hold a current NCCPA certification.",
+      }),
+    ).toHaveFocus();
+    expect(await requestBodiesSentTo(fetchSpy, ACCEPT_STATEMENT_ROUTE)).toEqual(
+      [],
+    );
+    expect(
+      await requestBodiesSentTo(fetchSpy, SUBMIT_APPLICATION_ROUTE),
+    ).toEqual([]);
+    await expectNoAxeViolations(container);
+  });
+
+  it("lists the background check and the sworn statement as separate errors when only those are unchecked", async () => {
+    routeStatementsPageRequests();
+    render(<Page />);
+
+    await checkBoxLabelled("I hold a current NCCPA certification.");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Type your full legal name *" }),
+      "Jordan Alex Sample",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Submit application" }),
+    );
+
+    expect(
+      await errorSummaryLinks(
+        "Complete these items to submit your application:",
+      ),
+    ).toEqual([
+      "Check the box to confirm you understand the background check.",
+      "Check the box to agree to the sworn statement.",
+    ]);
   });
 
   // The PA accepted version 1 of the sworn statement, and the current version is 2.
@@ -216,6 +407,14 @@ describe("the application's statements and submit step", () => {
     [
       "STATE_NOT_LIVE",
       "That state isn't taking applications. Choose another state.",
+    ],
+    [
+      "DOCUMENT_SCAN_NOT_FINISHED",
+      "We're still checking your upload for viruses. Try again in a minute.",
+    ],
+    [
+      "DOCUMENT_NOT_CLEAN",
+      "We couldn't accept the file you uploaded. Go back and choose another file, or continue without one.",
     ],
     ["INVALID_TRANSITION", "We couldn't save your answers. Try again."],
   ])("says what went wrong when submit answers %s", async (code, message) => {
